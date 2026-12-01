@@ -37,6 +37,13 @@
       ]
     },
     {
+      "description": "The classic web applications exist only in cibseven-webapp-webjar 2.2. Version 3 ships the new webclient alone, so the legacy module would unpack nothing and serve 404 (decision 12 in DECISIONS.md). Patches of 2.2 still come in.",
+      "matchPackageNames": [
+        "org.cibseven.bpm.webapp:cibseven-webapp-webjar"
+      ],
+      "allowedVersions": "<3.0.0"
+    },
+    {
       "description": "java-uuid-generator follows the engine, not Renovate. cibseven-engine 3.0 is built against 4.3.0 and declares it 'provided', so the adapter brings exactly that version. Check it again with every new CIB seven minor.",
       "matchPackageNames": [
         "com.fasterxml.uuid:java-uuid-generator"
