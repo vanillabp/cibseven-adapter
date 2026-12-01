@@ -53,6 +53,9 @@ KEPT_BY_MAIN=(
   CLAUDE.md
   CONTRIBUTING.md
   DECISIONS.md
+  # the fork writes its own pending decisions; a file of Camunda 7 with the same name would
+  # clash with it on every sync, and Camunda 7's decisions hold here through decision 1 anyway
+  DECISIONS.pending
   README.md
   UPGRADE.md
   client-configuration-inventory.yml
