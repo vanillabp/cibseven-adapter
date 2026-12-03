@@ -91,7 +91,11 @@ settings:
         key: vanillabp.adapters.<id>.dmn-feel-legacy-behavior
       - names: [jobExecutorAcquireByDueDate]
         key: vanillabp.adapters.<id>.sleep-until-something-is-due
-      - names: [modelerEnabled]
+      # CIB seven 3.0 calls the modeler's tables the webclient extensions. The setting is now
+      # 'webclientExtensionsEnabled', and 'modelerEnabled' is a deprecated alias of it. The adapter
+      # writes the key through the new setter and never calls the old one. See decision 5 in the
+      # repository's DECISIONS.md.
+      - names: [modelerEnabled, webclientExtensionsEnabled]
         key: vanillabp.adapters.<id>.modeler-enabled
     # A ProcessEnginePlugin of the application which changes one of the settings below ends the
     # start. The message names the setting, the adapter's value and the plugin. With
