@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          java-version: 25.0.5+8
+          java-version: 25
           distribution: temurin
       # The Maven repository of the newest run on main, read only. This job builds against
       # the next version of the engine, which main does not use, so it does not write the
@@ -80,10 +80,27 @@ jobs:
           if [ -n "${REQUESTED:-}" ]; then
             version=$REQUESTED
           else
-            version=$(curl -fsSL \
-                https://repo1.maven.org/maven2/org/cibseven/bpm/cibseven-engine/maven-metadata.xml \
-              | sed -n 's|.*<version>\(.*\)</version>.*|\1|p' \
+            metadata=https://repo1.maven.org/maven2/org/cibseven/bpm/cibseven-engine/maven-metadata.xml
+            # Without -f, so the status code can be told apart. A bare 'curl -f' ends the step
+            # with exit code 22, and the run page shows nothing but "exit code 22".
+            status=$(curl -sSL -o "${RUNNER_TEMP}/metadata.xml" -w '%{http_code}' "$metadata") \
+              || status=000
+            if [ "$status" != 200 ]; then
+              case "$status" in
+                429) why="Maven Central limits the requests of this runner (429 Too Many Requests). The limit lasts about half an hour. Start the run again after that; nothing in this repository is wrong." ;;
+                000) why="Maven Central could not be reached." ;;
+                *) why="Maven Central answered with HTTP $status." ;;
+              esac
+              echo "::error title=The newest CIB seven version could not be read::$why ($metadata)"
+              echo "The newest CIB seven version could not be read. $why" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "${RUNNER_TEMP}/metadata.xml" \
               | sed 's/-/~/' | sort -V | tail -1 | sed 's/~/-/')
+            if [ -z "$version" ]; then
+              echo "::error title=The newest CIB seven version could not be read::$metadata lists no version."
+              exit 1
+            fi
           fi
           pinned=$(sed -n 's|.*<cibseven.version>\(.*\)</cibseven.version>.*|\1|p' pom.xml | head -1)
           echo "version=$version" >> "$GITHUB_OUTPUT"

@@ -98,7 +98,10 @@ jobs:
           # repository, because both are red here and both say '2.0.0-SNAPSHOT'.
           gh run download "$RUN_ID" --name "$artifact" --dir "$work/snapshot" \
             >/dev/null 2>&1 || true
-          snapshot=$(find "$work/snapshot" -name '*.md' 2>/dev/null | head -1)
+          # A run which failed before it wrote that note, for instance at the version lookup,
+          # leaves no folder at all. find then fails, and under pipefail that would end this
+          # step without an issue and without a word.
+          snapshot=$(find "$work/snapshot" -name '*.md' 2>/dev/null | head -1) || true
           snapshot=${snapshot:-$work/snapshot/none.md}
 
           if [ "$state" = "green" ]; then
