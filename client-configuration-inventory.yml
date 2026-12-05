@@ -97,6 +97,20 @@ settings:
       # repository's DECISIONS.md.
       - names: [modelerEnabled, webclientExtensionsEnabled]
         key: vanillabp.adapters.<id>.modeler-enabled
+      # The security settings CIB seven 3.0 added for expressions, scripts and task types. Each
+      # default allows only what VanillaBP itself uses, and a key opens more. The adapter sets them
+      # in every engine, and a ProcessEnginePlugin which changes one ends the start like a change to
+      # a setting of the list below. See decision 13 in the repository's DECISIONS.md.
+      - names: [expressionHardeningMode]
+        key: vanillabp.adapters.<id>.expression-hardening-mode
+      - names: [executionAllowList]
+        key: vanillabp.adapters.<id>.execution-allow-list
+      - names: [deniedExpressionAccess]
+        key: vanillabp.adapters.<id>.denied-expression-access
+      - names: [enableFilterExpressionWhitelist]
+        key: vanillabp.adapters.<id>.filter-expression-whitelist-enabled
+      - names: [allowedFilterExpressions]
+        key: vanillabp.adapters.<id>.allowed-filter-expressions
     # A ProcessEnginePlugin of the application which changes one of the settings below ends the
     # start. The message names the setting, the adapter's value and the plugin. With
     # 'vanillabp.adapters.<id>.allow-plugins-to-change-adapter-settings: true' the start goes on, with
@@ -426,12 +440,9 @@ settings:
           the database and stores it here, or nothing when the tables are missing. A value set
           before would be overwritten. Whether the engine uses these tables is the key
           'modeler-enabled'.
-      # CIB seven 3.0 added 'allowedFilterExpressions' and 'enableFilterExpressionWhitelist'. By
-      # default an expression in a task query or a filter may only call the functions on the
-      # engine's list, which is the safe side. It also added 'javaScriptNumberNarrowing', which
-      # only matters to a JavaScript script in a model.
+      # CIB seven 3.0 added 'javaScriptNumberNarrowing', which only matters to a JavaScript script
+      # in a model. Its settings for query expressions have keys, see above.
       - names:
-          - allowedFilterExpressions
           - autoStoreScriptVariables
           - configureScriptEngineHostAccess
           - enableExpressionsInAdhocQueries
@@ -440,7 +451,6 @@ settings:
           - enableScriptCompilation
           - enableScriptEngineCaching
           - enableScriptEngineLoadExternalResources
-          - enableFilterExpressionWhitelist
           - enableScriptEngineNashornCompatibility
           - javaScriptNumberNarrowing
           - scriptEngineNameJavaScript
@@ -541,21 +551,6 @@ settings:
           the defaults of the engine. An application which needs another value sets it with a
           ProcessEnginePlugin: as a bean on Spring Boot, or as a class under
           'vanillabp.adapters.<id>.engine-plugins' on both platforms.
-    # The hardening of expressions and scripts which CIB seven 3.0 added. By default the engine
-    # blocks an expression or a JUEL script which reaches a class on its deny list, and it checks
-    # no allow list. An application may want to switch the check to 'report' while it finds out
-    # whether its models break the deny list, or to allow only some script languages and task
-    # types. A key for these would live in the engine settings of the adapter, which come from
-    # the Camunda 7 adapter, so the issues decide how to add them. Until then a
-    # ProcessEnginePlugin sets them: as a bean on Spring Boot, or as a class under
-    # 'vanillabp.adapters.<id>.engine-plugins' on both platforms.
-    open:
-      - names: [deniedExpressionAccess]
-        issue: https://github.com/vanillabp/cibseven-adapter/issues/60
-      - names: [executionAllowList]
-        issue: https://github.com/vanillabp/cibseven-adapter/issues/64
-      - names: [expressionHardeningMode]
-        issue: https://github.com/vanillabp/cibseven-adapter/issues/65
   starter:
     supported:
       - names: [camunda.bpm.database.schema-update]

@@ -375,3 +375,96 @@ legacy module. The wiki says so on the page about the web applications.
 - `README.md`, section "CIB seven's web applications"
 - the wiki page "Web applications" describes the rule without citing it
 
+### 13. The security settings of CIB seven 3.0 have keys, and each default allows only what VanillaBP uses
+
+Decided by the maintainer on 2026-12-05.
+
+CIB seven 3.0 added settings which limit what a model and an expression may do: a deny list for
+expressions (`deniedExpressionAccess`), an allow list for task types and script languages
+(`executionAllowList`), a mode for both (`expressionHardeningMode`), and a list of the expressions a
+task query or a filter may use (`allowedFilterExpressions`, `enableFilterExpressionWhitelist`).
+
+**The rule.** A setting of the engine gets a key of the adapter, unless a technical reason speaks
+against it. For these settings one more rule holds, and it holds for every default this adapter
+chooses: nothing outside the way VanillaBP uses the engine is open by default. Whoever leaves that way
+says so with a key. The VanillaBP way is this: a task is wired by a `camunda:expression` or
+`camunda:delegateExpression` which names a task definition. A condition, a multi-instance collection
+and the like read the attributes of the workflow aggregate (`${amount > 100}`,
+`${items[1].itemId}`). An external task exists only where the application marks it as implemented
+externally. There are no scripts, no shell tasks and no mail tasks. A decision table is evaluated
+by the engine, in FEEL or JUEL, and neither goes through a script engine.
+
+**The keys and their defaults.** All of them are at `vanillabp.adapters.<id>.*`, on both platforms,
+and only at the adapter level, because the settings belong to the engine.
+
+|                  Key                  |                        Default                         |                                                                                                                                                                                                                                                       Why                                                                                                                                                                                                                                                       |
+|---------------------------------------|--------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `expression-hardening-mode`           | `enforce`                                              | `off` checks nothing and `report` only logs. Only `enforce` refuses. It is also the engine's default.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `execution-allow-list`                | `[external]`                                           | VanillaBP itself uses no external tasks. The entry is for a task which something else serves: the application marks it with `implemented-externally: true` ([A task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)), and that property is the consent, task by task. The deployment refuses every external task without the mark. Without the list, the engine checks nothing and runs every task type and script language. |
+| `denied-expression-access`            | the engine's defaults and three entries of the adapter | The adapter adds the type `org.cibseven.bpm.engine.ProcessEngineServices` and the members `getProcessEngineServices` and `getProcessEngine` of `ProcessEngineServicesAware`. Through them an expression could start, change or delete any workflow. The VanillaBP way never needs them.                                                                                                                                                                                                                         |
+| `filter-expression-whitelist-enabled` | `true`                                                 | The engine's default. A query may only use the expressions of the list.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `allowed-filter-expressions`          | empty                                                  | VanillaBP writes no query with expressions, so a query may only hold plain values.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+Details which several places rely on:
+
+- **An empty allow list allows nothing.** The engine reads an empty list as "check nothing". The
+  adapter passes the entry `none` instead, which no task type and no script language has, so the
+  check stays on and refuses everything. `none` is also what an application writes on Quarkus,
+  where an empty value counts as no value. Switching the check off is
+  `expression-hardening-mode: off`.
+- **Entries of the allow list are names.** An entry with a leading `-`, a `*`, a blank or a comma ends
+  the start. The engine would refuse the first two as well, but with a message about its own setting.
+- **The deny list is added to, not replaced.** That is how the engine reads it. An entry `-name`
+  removes a default. The engine accepts this only for its own defaults. The adapter accepts it for
+  its own three entries too: it drops such an entry before it passes the rest on. Removing anything
+  else ends the start, and so does an entry the engine would refuse. Functions like `now()` and
+  `dateTime()`, which timers use, and `java.util`, which conditions use, stay allowed.
+- **The module of the web applications allows the engine's list of query expressions.** Its tasklist
+  writes filters like "my tasks" with `${currentUser()}`. So `cibseven-adapter-spring-boot-webapps`
+  puts in the engine's list (`ExpressionWhitelistValidator.DEFAULT_ALLOWED_EXPRESSIONS`) where the
+  application does not set the key. Adding the module is the consent. A key the application sets
+  wins, also an empty list. The core does not know about the module.
+- **A script in a language the list does not allow ends a new deployment.** The engine checks a
+  task type when a model is deployed, but a script language only when a workflow reaches the
+  script. So the adapter checks both while it parses a model, with a parse listener. In the mode
+  `enforce` a new deployment with a blocked task type or script language ends, and the message
+  names each element, the language or type, and the key. A model carries a script in a script task
+  (inline or in `camunda:resource`), in a `camunda:script` of an execution listener, a task listener
+  or an input or output parameter, and in a condition with the attribute `language`: on a sequence
+  flow, on a conditional event and as the completion condition of a multi-instance activity. A model
+  which is already in the engine and parsed again, for example after the engine's cache dropped it,
+  cannot be changed any more. It gets a WARN which names the key and stays readable. In the mode
+  `report` the listener only warns, in the mode `off` it says nothing. This follows the rule above:
+  a script leaves the VanillaBP way, so it needs a word in the key, and the developer learns that at
+  the first start, not when a workflow reaches the script. The tests of the Camunda 7 adapter deploy
+  a model with a `javascript` script task. The fork's recipe gives the adapters of those tests the
+  key with `javascript` in it, so the generated code carries it and no generated file is changed by
+  hand.
+- **A plugin may not change these settings.** The adapter sets them itself in every engine, so
+  `CibSevenAdapterSettingsGuard` watches them, and a `ProcessEnginePlugin` which changes one ends the
+  start unless `allow-plugins-to-change-adapter-settings` is `true`. This differs from decision 61 of
+  the Camunda 7 adapter, which leaves a setting with a key of its own free for a plugin. Here the key
+  is the way to open a setting, and a plugin which opens it without a word is exactly what the
+  defaults are there to prevent. The maintainer confirmed this difference. The other settings with
+  keys stay as decision 61 says.
+- **The keys are checked while the engine is built**, before anything is deployed. All broken keys
+  are named in one message.
+
+**Rejected.**
+
+- **The engine's defaults.** The engine checks no allow list by default, so every script language,
+  shell and mail would run. A key only for those who want to restrict would turn the rule above
+  upside down.
+- **Only a WARN for a script at deployment.** The model would deploy, and the first workflow which
+  reaches the script would fail in production. A script which no workflow reaches does not belong
+  in the model either.
+- **A sentinel which the user never sees.** The word `none` is needed on Quarkus anyway, so it is
+  the same on both platforms.
+
+**Where it is cited.**
+
+- type javadoc of `CibSevenExpressionHardening` and of `CibSevenWebappsFilterExpressions`
+- both engine holders, where the keys are applied
+- `client-configuration-inventory.yml`, the comment above the supported settings
+- `README.md`, section "Configuration"
+

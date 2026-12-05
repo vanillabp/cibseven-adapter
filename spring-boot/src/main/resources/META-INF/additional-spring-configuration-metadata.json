@@ -89,6 +89,36 @@
       "type": "java.lang.Boolean",
       "description": "Whether the engine creates and checks the tables of CIB seven's modeler (MOD_* and CHAT_MESSAGES). VanillaBP does not use the modeler, so the default is false. With a table prefix and 'true', the prefixed modeler tables have to exist. Only the adapter level exists, because the setting belongs to the engine.",
       "defaultValue": false
+    },
+    {
+      "name": "vanillabp.adapters.cibseven.expression-hardening-mode",
+      "type": "java.lang.String",
+      "description": "What the engine does when an expression breaks the deny list or a model uses a task type or script language which 'execution-allow-list' does not name: 'off' checks nothing, 'report' logs a warning and goes on, 'enforce' refuses. Only the adapter level exists, because the setting belongs to the engine.",
+      "defaultValue": "enforce"
+    },
+    {
+      "name": "vanillabp.adapters.cibseven.execution-allow-list",
+      "type": "java.util.List",
+      "description": "The task types ('shell', 'mail', 'external') and script languages (for example 'groovy', 'javascript', 'juel' as a script) the engine may run. VanillaBP needs only 'external', and only for tasks the application marks as implemented externally. An empty list or 'none' allows nothing. To switch the check off, set 'expression-hardening-mode: off'. Only the adapter level exists.",
+      "defaultValue": [
+        "external"
+      ]
+    },
+    {
+      "name": "vanillabp.adapters.cibseven.denied-expression-access",
+      "type": "java.util.List",
+      "description": "Entries added to the deny list of expressions, for example 'com.example.Admin#delete' or 'java.lang.System'. The list starts with the engine's defaults and the adapter's own entries, which keep expressions away from the engine's services ('org.cibseven.bpm.engine.ProcessEngineServices' and 'execution.processEngineServices'). An entry '-name' removes one of these defaults. Only the adapter level exists."
+    },
+    {
+      "name": "vanillabp.adapters.cibseven.filter-expression-whitelist-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether an expression in a task query or a filter may only be one of 'allowed-filter-expressions'. Only the adapter level exists.",
+      "defaultValue": true
+    },
+    {
+      "name": "vanillabp.adapters.cibseven.allowed-filter-expressions",
+      "type": "java.util.List",
+      "description": "The expressions a task query or a filter may use, for example '${currentUser()}'. Without the key a query may hold plain values only, because VanillaBP writes no query with expressions. With the module 'cibseven-adapter-spring-boot-webapps' the default is the engine's list, which the tasklist needs. Only the adapter level exists."
     }
   ]
 }

@@ -853,6 +853,7 @@ recipeList:
   - io.vanillabp.cibseven.CibSevenVersion
   - io.vanillabp.cibseven.Camunda7NamesInText
   - io.vanillabp.cibseven.DecisionsOfTheCamunda7Adapter
+  - io.vanillabp.cibseven.TheTestModelsWithAScriptOpenItsLanguage
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: io.vanillabp.cibseven.TheForkDoublesOfTheCamunda7Tests
@@ -1074,3 +1075,29 @@ recipeList:
       caseSensitive: true
       regex: true
       filePattern: '**/*.java;**/pom.xml;**/*.yaml;**/*.properties;**/*.json'
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.vanillabp.cibseven.TheTestModelsWithAScriptOpenItsLanguage
+displayName: The tests which deploy a model with a script allow its language
+description: >-
+  The test model task-matrix.bpmn of the Camunda 7 adapter has a script task in 'javascript'.
+  The execution allow list of CIB seven allows only 'external' unless the key
+  'execution-allow-list' says more, and the adapter refuses a new deployment with a script in a
+  language the list does not name. So each adapter which deploys that model in a test gets
+  the key with 'javascript' in it. The rules match the place where the model is deployed, and
+  nothing else.
+recipeList:
+  # The adapter 'c7' of the shared test configurations. Both deploy the folder of task-matrix.bpmn.
+  - org.openrewrite.text.FindAndReplace:
+      find: '(\n  adapters:\n    c7:\n      type: [a-z0-9]+\n)'
+      replace: "$1      # task-matrix.bpmn has a script task in 'javascript'\n      execution-allow-list: [external, javascript]\n"
+      caseSensitive: true
+      regex: true
+      filePattern: 'integration-tests/src/test/resources/application.yaml;quarkus/integration-tests/src/main/resources/application.yaml'
+  # The integration tests which start a second adapter on the same folder, with inline properties.
+  - org.openrewrite.text.FindAndReplace:
+      find: '("vanillabp\.workflow-modules\.c7-it\.adapters\.([a-z0-9-]+)\.resources-location=classpath\*:c7-it/processes")'
+      replace: '$1, "vanillabp.adapters.$2.execution-allow-list=external,javascript"'
+      caseSensitive: true
+      regex: true
+      filePattern: 'integration-tests/src/test/java/**/*.java'

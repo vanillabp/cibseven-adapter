@@ -89,7 +89,8 @@ public class CibSevenMissingDeliveryLogIT {
         "vanillabp.prioritized-adapters=c7,c7own", "vanillabp.adapters.c7own.type=cibseven",
         "vanillabp.adapters.c7own.name-clash-avoidance=by-adapter",
         "vanillabp.adapters.c7own.data-source-name=ownEngineDataSource",
-        "vanillabp.workflow-modules.c7-it.adapters.c7own.resources-location=classpath*:c7-it/processes")) {
+        "vanillabp.workflow-modules.c7-it.adapters.c7own.resources-location=classpath*:c7-it/processes",
+        "vanillabp.adapters.c7own.execution-allow-list=external,javascript")) {
       Assertions.assertTrue(application.isActive());
     }
 

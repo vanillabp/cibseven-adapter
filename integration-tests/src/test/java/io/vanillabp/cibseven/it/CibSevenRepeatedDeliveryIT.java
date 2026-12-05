@@ -62,7 +62,7 @@ import io.vanillabp.integration.test.utils.delivery.TaskDeliveryLogReader.Delive
 }, properties = {
     // a database of its own. Test contexts are cached and live in parallel, and an engine
     // of another context would poll the jobs of this one.
-    "spring.datasource.url=jdbc:h2:mem:c7-repeated-delivery-it;DB_CLOSE_DELAY=-1", "vanillabp.prioritized-adapters=c7,c7b", "vanillabp.adapters.c7b.type=cibseven", "vanillabp.adapters.c7b.name-clash-avoidance=by-adapter", "vanillabp.adapters.c7b.data-source-name=c7bDataSource", "vanillabp.workflow-modules.c7-it.adapters.c7b.resources-location=classpath*:c7-it/processes"
+    "spring.datasource.url=jdbc:h2:mem:c7-repeated-delivery-it;DB_CLOSE_DELAY=-1", "vanillabp.prioritized-adapters=c7,c7b", "vanillabp.adapters.c7b.type=cibseven", "vanillabp.adapters.c7b.name-clash-avoidance=by-adapter", "vanillabp.adapters.c7b.data-source-name=c7bDataSource", "vanillabp.workflow-modules.c7-it.adapters.c7b.resources-location=classpath*:c7-it/processes", "vanillabp.adapters.c7b.execution-allow-list=external,javascript"
 })
 @ExtendWith(SuppressOutputExtension.class)
 @SuppressOutputExtension.SuppressBackgroundOutput

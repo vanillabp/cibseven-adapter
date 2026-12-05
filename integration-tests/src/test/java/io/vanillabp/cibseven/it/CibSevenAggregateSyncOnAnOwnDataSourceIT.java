@@ -39,7 +39,7 @@ import io.vanillabp.integration.test.utils.SuppressOutputExtension;
     // of another context would poll the jobs of this one.
     "spring.datasource.url=jdbc:h2:mem:c7-sync-own-datasource-it;DB_CLOSE_DELAY=-1",
     // new workflows start in c7b, the engine on its own datasource
-    "vanillabp.prioritized-adapters=c7b,c7", "vanillabp.adapters.c7b.type=cibseven", "vanillabp.adapters.c7b.name-clash-avoidance=by-adapter", "vanillabp.adapters.c7b.data-source-name=c7bDataSource", "vanillabp.workflow-modules.c7-it.adapters.c7b.resources-location=classpath*:c7-it/processes"
+    "vanillabp.prioritized-adapters=c7b,c7", "vanillabp.adapters.c7b.type=cibseven", "vanillabp.adapters.c7b.name-clash-avoidance=by-adapter", "vanillabp.adapters.c7b.data-source-name=c7bDataSource", "vanillabp.workflow-modules.c7-it.adapters.c7b.resources-location=classpath*:c7-it/processes", "vanillabp.adapters.c7b.execution-allow-list=external,javascript"
 })
 @ExtendWith(SuppressOutputExtension.class)
 @SuppressOutputExtension.SuppressBackgroundOutput

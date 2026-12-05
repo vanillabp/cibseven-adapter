@@ -62,4 +62,19 @@ public class CibSevenWebappsAutoConfiguration {
 
   }
 
+  /**
+   * Allows the expressions the tasklist writes into its filters, where the application does
+   * not set the list itself.
+   *
+   * @param properties The adapter's keys
+   * @return The customizer, which each engine asks while it is built
+   */
+  @Bean
+  public CibSevenWebappsFilterExpressions vanillaBpCibSevenWebappsFilterExpressions(
+      final io.vanillabp.cibseven.springboot.VanillaBpCibSevenProperties properties) {
+
+    return new CibSevenWebappsFilterExpressions(properties);
+
+  }
+
 }
