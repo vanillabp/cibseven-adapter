@@ -13,6 +13,9 @@ vanillabp:
   adapters:
     c7:
       type: cibseven
+      execution-allow-list:
+        - external
+        - javascript
       name-clash-avoidance: by-adapter
   prioritized-adapters:
     - c7
