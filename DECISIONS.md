@@ -424,19 +424,29 @@ Details which several places rely on:
   puts in the engine's list (`ExpressionWhitelistValidator.DEFAULT_ALLOWED_EXPRESSIONS`) where the
   application does not set the key. Adding the module is the consent. A key the application sets
   wins, also an empty list. The core does not know about the module.
-- **The engine checks a script language only when a workflow reaches the script.** A task type is
-  checked when a model is deployed. The adapter does not refuse a script at deployment: the engine
-  deploys such a model, and a model may hold a script which no workflow reaches. Instead, a parse
-  listener warns when it parses a model with a script whose language the list does not allow, and
-  names the key. For a task type the list does not allow, the same listener ends the deployment,
-  as the engine does, and its message names the element and the key. A model parsed again later, for
-  example after the engine's cache dropped it, is never refused.
+- **A script in a language the list does not allow ends a new deployment.** The engine checks a
+  task type when a model is deployed, but a script language only when a workflow reaches the
+  script. So the adapter checks both while it parses a model, with a parse listener. In the mode
+  `enforce` a new deployment with a blocked task type or script language ends, and the message
+  names each element, the language or type, and the key. A model carries a script in a script task
+  (inline or in `camunda:resource`), in a `camunda:script` of an execution listener, a task listener
+  or an input or output parameter, and in a condition with the attribute `language`: on a sequence
+  flow, on a conditional event and as the completion condition of a multi-instance activity. A model
+  which is already in the engine and parsed again, for example after the engine's cache dropped it,
+  cannot be changed any more. It gets a WARN which names the key and stays readable. In the mode
+  `report` the listener only warns, in the mode `off` it says nothing. This follows the rule above:
+  a script leaves the VanillaBP way, so it needs a word in the key, and the developer learns that at
+  the first start, not when a workflow reaches the script. The tests of the Camunda 7 adapter deploy
+  a model with a `javascript` script task. The fork's recipe gives the adapters of those tests the
+  key with `javascript` in it, so the generated code carries it and no generated file is changed by
+  hand.
 - **A plugin may not change these settings.** The adapter sets them itself in every engine, so
   `CibSevenAdapterSettingsGuard` watches them, and a `ProcessEnginePlugin` which changes one ends the
   start unless `allow-plugins-to-change-adapter-settings` is `true`. This differs from decision 61 of
   the Camunda 7 adapter, which leaves a setting with a key of its own free for a plugin. Here the key
   is the way to open a setting, and a plugin which opens it without a word is exactly what the
-  defaults are there to prevent. The other settings with keys stay as decision 61 says.
+  defaults are there to prevent. The maintainer confirmed this difference. The other settings with
+  keys stay as decision 61 says.
 - **The keys are checked while the engine is built**, before anything is deployed. All broken keys
   are named in one message.
 
@@ -445,8 +455,9 @@ Details which several places rely on:
 - **The engine's defaults.** The engine checks no allow list by default, so every script language,
   shell and mail would run. A key only for those who want to restrict would turn the rule above
   upside down.
-- **Refusing a script at deployment.** A model with a script nobody reaches would stop the whole
-  start. The engine does not do it either, and the WARN names the key.
+- **Only a WARN for a script at deployment.** The model would deploy, and the first workflow which
+  reaches the script would fail in production. A script which no workflow reaches does not belong
+  in the model either.
 - **A sentinel which the user never sees.** The word `none` is needed on Quarkus anyway, so it is
   the same on both platforms.
 

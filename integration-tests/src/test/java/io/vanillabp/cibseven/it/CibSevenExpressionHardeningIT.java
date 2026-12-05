@@ -119,12 +119,16 @@ public class CibSevenExpressionHardeningIT {
     withApplication("c7-hardening-defaults", engine -> {
       final var configuration = (ProcessEngineConfigurationImpl) engine.getProcessEngineConfiguration();
       assertEquals("enforce", configuration.getExpressionHardeningMode());
-      assertEquals(Set.of("external"), configuration.getExecutionAllowList());
+      // the test configuration opens 'javascript' for the script task of task-matrix.bpmn,
+      // which every start of this application deploys
+      assertEquals(Set.of("external", "javascript"), configuration.getExecutionAllowList());
       assertEquals(Set.of(), configuration.getAllowedFilterExpressions());
 
       final var shell = assertThrows(RuntimeException.class, () -> deployShellTask(engine));
       assertTrue(
-          messagesOf(shell).contains("add its name to 'vanillabp.adapters.c7.execution-allow-list' (now [external])"),
+          messagesOf(shell).contains("task type 'shell' at 'Shell'. VanillaBP binds a task to a Java method"),
+          () -> messagesOf(shell));
+      assertTrue(messagesOf(shell).contains("add its name to 'vanillabp.adapters.c7.execution-allow-list'"),
           () -> messagesOf(shell));
 
       final var denied = assertThrows(RuntimeException.class,
@@ -144,7 +148,7 @@ public class CibSevenExpressionHardeningIT {
       assertDoesNotThrow(() -> deployShellTask(engine));
       assertEquals(Boolean.TRUE, evaluate(engine, "${execution.processEngineServices != null}"));
     },
-        "--vanillabp.adapters.c7.execution-allow-list=external,shell",
+        "--vanillabp.adapters.c7.execution-allow-list=external,javascript,shell",
         "--vanillabp.adapters.c7.denied-expression-access=%s"
             .formatted(String
                 .join(",", CibSevenExpressionHardening.ADAPTER_DENIED_EXPRESSION_ACCESS

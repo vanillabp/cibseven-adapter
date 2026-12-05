@@ -20,6 +20,8 @@ import org.cibseven.bpm.impl.juel.ExpressionAccessPolicy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.vanillabp.integration.test.utils.CapturedOutput;
 import io.vanillabp.integration.test.utils.SuppressOutputExtension;
@@ -36,8 +38,8 @@ public class CibSevenExpressionHardeningTest {
 
   private static final String ALLOW_LIST_KEY = "vanillabp.adapters.cs.execution-allow-list";
 
-  /** The sentence of the WARN about a blocked script language. */
-  private static final String SCRIPT_WARNING = "has scripts in languages which the engine does not allow: 'juel' at 'Script'";
+  /** The part of a message which names the blocked script task. */
+  private static final String SCRIPT_USE = "script language 'juel' at 'Script'";
 
   private static final String SHELL_MODEL = """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -80,6 +82,48 @@ public class CibSevenExpressionHardeningTest {
       </bpmn:definitions>
       """;
 
+  /** A condition in a script language on the flow to the user task. */
+  private static final String CONDITION_MODEL = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="t">
+        <bpmn:process id="ConditionProcess" isExecutable="true" camunda:historyTimeToLive="P1D">
+          <bpmn:startEvent id="Start" />
+          <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Choice" />
+          <bpmn:exclusiveGateway id="Choice" default="ToEnd" />
+          <bpmn:sequenceFlow id="ToWait" sourceRef="Choice" targetRef="Wait">
+            <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="juel">${true}</bpmn:conditionExpression>
+          </bpmn:sequenceFlow>
+          <bpmn:sequenceFlow id="ToEnd" sourceRef="Choice" targetRef="End" />
+          <bpmn:userTask id="Wait" />
+          <bpmn:sequenceFlow id="f2" sourceRef="Wait" targetRef="End" />
+          <bpmn:endEvent id="End" />
+        </bpmn:process>
+      </bpmn:definitions>
+      """;
+
+  /** A listener with a script on the user task. */
+  private static final String LISTENER_MODEL = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+          xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="t">
+        <bpmn:process id="ListenerProcess" isExecutable="true" camunda:historyTimeToLive="P1D">
+          <bpmn:startEvent id="Start" />
+          <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Wait" />
+          <bpmn:userTask id="Wait">
+            <bpmn:extensionElements>
+              <camunda:executionListener event="start">
+                <camunda:script scriptFormat="juel">${execution.setVariable('result', 'heard')}</camunda:script>
+              </camunda:executionListener>
+            </bpmn:extensionElements>
+          </bpmn:userTask>
+          <bpmn:sequenceFlow id="f2" sourceRef="Wait" targetRef="End" />
+          <bpmn:endEvent id="End" />
+        </bpmn:process>
+      </bpmn:definitions>
+      """;
+
   /** An expression of the shape the adapter way writes, and one which reaches for the engine. */
   private static final String EXPRESSION_MODEL = """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -117,8 +161,25 @@ public class CibSevenExpressionHardeningTest {
       final CibSevenEngineProperties properties,
       final Consumer<ProcessEngine> test) {
 
+    withEngine(database, properties, false, test);
+
+  }
+
+  /**
+   * @param keepTables Whether the tables stay when the engine closes, so that a second engine
+   *     finds what the first one deployed
+   */
+  private static void withEngine(
+      final String database,
+      final CibSevenEngineProperties properties,
+      final boolean keepTables,
+      final Consumer<ProcessEngine> test) {
+
     final var configuration = new StandaloneInMemProcessEngineConfiguration();
     configuration.setJdbcUrl("jdbc:h2:mem:%s;DB_CLOSE_DELAY=-1".formatted(database));
+    if (keepTables) {
+      configuration.setDatabaseSchemaUpdate(ProcessEngineConfigurationImpl.DB_SCHEMA_UPDATE_TRUE);
+    }
     configuration.setJobExecutorActivate(false);
     CibSevenExpressionHardening.applyTo("cs", configuration, properties);
     final var engine = configuration.buildProcessEngine();
@@ -217,7 +278,7 @@ public class CibSevenExpressionHardeningTest {
       final var failure = assertThrows(RuntimeException.class, () -> deploy(engine, SHELL_MODEL));
       final var message = messagesOf(failure);
       assertTrue(message.contains(
-          "The BPMN process 'ShellProcess' uses task types which the engine of CIB seven adapter 'cs' does not allow: 'shell' at 'Shell'"),
+          "The BPMN process 'ShellProcess' uses what the engine of CIB seven adapter 'cs' does not allow: task type 'shell' at 'Shell'"),
           message);
       assertTrue(message.contains("add its name to '"
           + ALLOW_LIST_KEY
@@ -242,35 +303,61 @@ public class CibSevenExpressionHardeningTest {
 
   }
 
-  @Test
-  @DisplayName("A script deploys with a WARN which names the key, and a workflow which reaches it fails")
-  public void aScriptFailsWhenItRuns(
-      final CapturedOutput output) {
+  /** Starts the workflow of each script model and says what it did. */
+  private static void runEachScript(
+      final ProcessEngine engine) {
+
+    assertEquals("done", startAndReadResult(engine, "ScriptProcess", Map.of()));
+    startAndReadResult(engine, "ConditionProcess", Map.of());
+    // the condition chose the flow to the user task, not the default flow to the end
+    assertEquals(1, engine
+        .getTaskService()
+        .createTaskQuery()
+        .processDefinitionKey("ConditionProcess")
+        .count());
+    assertEquals("heard", startAndReadResult(engine, "ListenerProcess", Map.of()));
+
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+      "script task | SCRIPT | 'ScriptProcess' | script language 'juel' at 'Script'", "condition   | CONDITION | 'ConditionProcess' | script language 'juel' at the conditionExpression of 'ToWait' in line", "listener    | LISTENER | 'ListenerProcess' | script language 'juel' at the executionListener of 'Wait' in line"
+  })
+  @DisplayName("A script ends a new deployment, and the message names the element, the language and the key")
+  public void aScriptIsRefused(
+      final String kind,
+      final String model,
+      final String process,
+      final String use) {
 
     withEngine("hardening-script-refused", new CibSevenEngineProperties(), engine -> {
-      deploy(engine, SCRIPT_MODEL);
-      final var warning = output
-          .getAll()
-          .lines()
-          .filter(line -> line.contains(SCRIPT_WARNING))
-          .findFirst()
-          .orElse("");
-      assertTrue(warning.contains("WARN"), warning);
-      assertTrue(warning.contains("add the language to '"
+      final var failure = assertThrows(RuntimeException.class, () -> deploy(engine, modelOf(model)));
+      final var message = messagesOf(failure);
+      assertTrue(message.contains("The BPMN process "
+          + process
+          + " uses what the engine of CIB seven adapter 'cs' does not allow: "
+          + use), message);
+      assertTrue(message.contains("add its name to '"
           + ALLOW_LIST_KEY
-          + "'"), warning);
-
-      final var failure = assertThrows(ProcessEngineException.class,
-          () -> startAndReadResult(engine, "ScriptProcess", Map.of()));
-      assertTrue(messagesOf(failure).contains("'juel' is not allowed by the executionAllowList"),
-          () -> messagesOf(failure));
+          + "' (now [external])"), message);
     });
 
   }
 
+  private static String modelOf(
+      final String name) {
+
+    return switch (name) {
+      case "SCRIPT" -> SCRIPT_MODEL;
+      case "CONDITION" -> CONDITION_MODEL;
+      default -> LISTENER_MODEL;
+    };
+
+  }
+
   @Test
-  @DisplayName("With the language in the allow list the script runs, and nothing is warned")
-  public void theKeyOpensTheScript(
+  @DisplayName("With the language in the allow list each script deploys and runs, and nothing is warned")
+  public void theKeyOpensTheScripts(
       final CapturedOutput output) {
 
     final var alreadyLogged = output
@@ -281,9 +368,96 @@ public class CibSevenExpressionHardeningTest {
 
     withEngine("hardening-script-allowed", properties, engine -> {
       deploy(engine, SCRIPT_MODEL);
-      assertEquals("done", startAndReadResult(engine, "ScriptProcess", Map.of()));
+      deploy(engine, CONDITION_MODEL);
+      deploy(engine, LISTENER_MODEL);
+      runEachScript(engine);
     });
-    assertFalse(output.getAll().substring(alreadyLogged).contains(SCRIPT_WARNING));
+    assertFalse(output.getAll().substring(alreadyLogged).contains(SCRIPT_USE));
+
+  }
+
+  @Test
+  @DisplayName("In the mode 'report' each script deploys and runs, with a WARN which names the key")
+  public void theModeReportOnlyWarns(
+      final CapturedOutput output) {
+
+    final var alreadyLogged = output
+        .getAll()
+        .length();
+    final var properties = new CibSevenEngineProperties();
+    properties.setExpressionHardeningMode("report");
+
+    withEngine("hardening-script-reported", properties, engine -> {
+      deploy(engine, SCRIPT_MODEL);
+      deploy(engine, CONDITION_MODEL);
+      deploy(engine, LISTENER_MODEL);
+      runEachScript(engine);
+    });
+    final var warning = output
+        .getAll()
+        .substring(alreadyLogged)
+        .lines()
+        .filter(line -> line.contains(SCRIPT_USE))
+        .findFirst()
+        .orElse("");
+    assertTrue(warning.contains("WARN"), warning);
+    assertTrue(warning.contains("The mode 'report' of 'vanillabp.adapters.cs.expression-hardening-mode'"), warning);
+    assertTrue(warning.contains("add its name to '"
+        + ALLOW_LIST_KEY
+        + "'"), warning);
+
+  }
+
+  @Test
+  @DisplayName("In the mode 'off' each script deploys and runs, and nothing is said")
+  public void theModeOffSaysNothing(
+      final CapturedOutput output) {
+
+    final var alreadyLogged = output
+        .getAll()
+        .length();
+    final var properties = new CibSevenEngineProperties();
+    properties.setExpressionHardeningMode("off");
+
+    withEngine("hardening-script-off", properties, engine -> {
+      deploy(engine, SCRIPT_MODEL);
+      deploy(engine, CONDITION_MODEL);
+      deploy(engine, LISTENER_MODEL);
+      runEachScript(engine);
+    });
+    assertFalse(output.getAll().substring(alreadyLogged).contains(SCRIPT_USE));
+
+  }
+
+  @Test
+  @DisplayName("A model already in the engine stays readable with a WARN, and its script fails when it runs")
+  public void aDeployedScriptIsOnlyWarned(
+      final CapturedOutput output) {
+
+    final var alreadyLogged = output
+        .getAll()
+        .length();
+    final var opened = new CibSevenEngineProperties();
+    opened.setExecutionAllowList(List.of("external", "juel"));
+    withEngine("hardening-script-deployed", opened, true, engine -> deploy(engine, SCRIPT_MODEL));
+
+    // the same tables, now with the defaults. The new engine has an empty cache, so it parses
+    // the model again when the workflow starts
+    withEngine("hardening-script-deployed", new CibSevenEngineProperties(), true, engine -> {
+      final var failure = assertThrows(ProcessEngineException.class,
+          () -> startAndReadResult(engine, "ScriptProcess", Map.of()));
+      assertTrue(messagesOf(failure).contains("'juel' is not allowed by the executionAllowList"),
+          () -> messagesOf(failure));
+    });
+    final var warning = output
+        .getAll()
+        .substring(alreadyLogged)
+        .lines()
+        .filter(line -> line.contains("is already deployed and uses what the engine does not allow: "
+            + SCRIPT_USE))
+        .findFirst()
+        .orElse("");
+    assertTrue(warning.contains("WARN"), warning);
 
   }
 

@@ -1,8 +1,8 @@
 package io.vanillabp.cibseven.engine;
 
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 import org.cibseven.bpm.engine.BpmnParseException;
@@ -17,24 +17,29 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Tells the developer about a model which uses what the key <code>execution-allow-list</code>
- * does not allow, and names the key.
+ * Refuses a new model which uses what the key <code>execution-allow-list</code> does not allow,
+ * and names the element and the key.
  * <p>
  * The engine checks the allow list in two places. A task type (<code>camunda:type</code>
  * <code>shell</code>, <code>mail</code> or <code>external</code>) is checked when a model is
- * deployed. A script language is checked only when a workflow reaches the script. The
- * engine's message then says that "an administrator can add it to the list". A developer
- * using VanillaBP does not know which list that is.
+ * deployed. A script language is checked only when a workflow reaches the script, so a model
+ * with a blocked script would deploy and fail later. The engine's message then says that "an
+ * administrator can add it to the list". A developer using VanillaBP does not know which list
+ * that is. So this listener checks both when the model is parsed:
  * <ul>
- *   <li>A task type the list does not allow ends the deployment, as the engine would end it.
- *       This message names the element and the key.</li>
- *   <li>A script language the list does not allow gets a WARN when the model is parsed. The
- *       model still deploys, because the engine would deploy it too, and a model may hold a
- *       script which no workflow ever reaches. A workflow which reaches it fails there.</li>
+ *   <li>In the mode <code>enforce</code> a new deployment which uses a blocked task type or
+ *       script language ends with a message which names each element, the name and the key.
+ *       A model which is already in the engine and parsed again, for example after the
+ *       engine's cache dropped it, cannot be changed any more. It gets a WARN and stays
+ *       readable.</li>
+ *   <li>In the mode <code>report</code> nothing is blocked. The same uses get a WARN.</li>
+ *   <li>In the mode <code>off</code> this listener says nothing.</li>
  * </ul>
- * In the mode <code>report</code> or <code>off</code> nothing is blocked, so this listener says
- * nothing. A model parsed again later, for example after the engine's cache dropped it, is
- * never refused: the engine keeps such a model readable as well.
+ * A model carries a script in these places, which are the places where the engine reads one:
+ * a script task (with the script inline or in <code>camunda:resource</code>), a
+ * <code>camunda:script</code> in an execution listener, a task listener or an input or output
+ * parameter, and a condition with the attribute <code>language</code>: on a sequence flow, on
+ * a conditional event, and the completion condition of a multi-instance activity.
  */
 public final class CibSevenExecutionAllowListGuide extends AbstractBpmnParseListener {
 
@@ -44,7 +49,8 @@ public final class CibSevenExecutionAllowListGuide extends AbstractBpmnParseList
   private static final Set<String> CHECKED_TASK_TYPES = Set.of("shell", "mail", "external");
 
   /** The elements whose attribute <code>language</code> makes a condition a script. */
-  private static final Set<String> CONDITION_ELEMENTS = Set.of("conditionExpression", "condition");
+  private static final Set<String> CONDITION_ELEMENTS = Set.of("conditionExpression", "condition",
+      "completionCondition");
 
   private final String adapterId;
 
@@ -66,45 +72,65 @@ public final class CibSevenExecutionAllowListGuide extends AbstractBpmnParseList
       final ProcessDefinitionEntity processDefinition) {
 
     final var configuration = Context.getProcessEngineConfiguration();
-    if ((configuration == null) || !ProcessEngineConfigurationImpl.EXPRESSION_HARDENING_MODE_ENFORCE
-        .equals(configuration.getExpressionHardeningMode())) {
+    if (configuration == null) {
       return;
     }
+    final var mode = configuration.getExpressionHardeningMode();
     final var allowed = configuration.getExecutionAllowList();
-    final var taskTypes = new LinkedHashMap<String, String>();
-    final var scriptLanguages = new LinkedHashMap<String, String>();
-    collect(processElement, taskTypes, scriptLanguages);
-    taskTypes.values().removeIf(type -> allowed.contains(type));
-    scriptLanguages.values().removeIf(language -> allowed.contains(language));
-
+    // the engine reads an empty list as "no check"
+    if (ProcessEngineConfigurationImpl.EXPRESSION_HARDENING_MODE_OFF.equals(mode) || (allowed == null) || allowed
+        .isEmpty()) {
+      return;
+    }
     final var processId = processElement.attribute("id");
+    final var blocked = new ArrayList<String>();
+    collect(processElement, null, processId, allowed, blocked);
+    if (blocked.isEmpty()) {
+      return;
+    }
+
     final var key = CibSevenExpressionHardening
         .propertyKeyOf(adapterId, CibSevenExpressionHardening.EXECUTION_ALLOW_LIST_KEY);
-    if (!taskTypes.isEmpty() && isANewDeployment()) {
+    final var uses = String.join(", ", blocked);
+    if (ProcessEngineConfigurationImpl.EXPRESSION_HARDENING_MODE_REPORT.equals(mode)) {
+      log
+          .warn(
+              """
+                  CibSeven[{}]: the BPMN process '{}' uses what the engine does not allow: {}. The \
+                  mode 'report' of '{}' lets it deploy and run. In the mode 'enforce' its deployment \
+                  is refused. VanillaBP binds a task to a Java method and needs no script. If the \
+                  model really needs one of them, add its name to '{}' (now {}).""",
+              adapterId,
+              processId,
+              uses,
+              CibSevenExpressionHardening.propertyKeyOf(adapterId, CibSevenExpressionHardening.MODE_KEY),
+              key,
+              allowed);
+      return;
+    }
+    if (isANewDeployment()) {
       // the engine collects the errors of a parse and throws them together at the end. An
       // exception of another type would be replaced by that one, so this message would be lost
       throw new BpmnParseException(
           """
-              The BPMN process '%s' uses task types which the engine of CIB seven adapter '%s' does \
-              not allow: %s. VanillaBP binds a task to a Java method and needs none of them, except \
-              'external' for a task the application marks as implemented externally. If the model \
-              really needs one, add its name to '%s' (now %s)."""
-              .formatted(processId, adapterId, describe(taskTypes), key, allowed), processElement);
+              The BPMN process '%s' uses what the engine of CIB seven adapter '%s' does not allow: \
+              %s. VanillaBP binds a task to a Java method and needs no script and none of these \
+              task types, except 'external' for a task the application marks as implemented \
+              externally. If the model really needs one of them, add its name to '%s' (now %s)."""
+              .formatted(processId, adapterId, uses, key, allowed), processElement);
     }
-    if (!scriptLanguages.isEmpty()) {
-      log
-          .warn(
-              """
-                  CibSeven[{}]: the BPMN process '{}' has scripts in languages which the engine does \
-                  not allow: {}. A workflow which reaches one of them fails there. VanillaBP binds a \
-                  task to a Java method and needs no script. If the model really needs one, add the \
-                  language to '{}' (now {}).""",
-              adapterId,
-              processId,
-              describe(scriptLanguages),
-              key,
-              allowed);
-    }
+    log
+        .warn(
+            """
+                CibSeven[{}]: the BPMN process '{}' is already deployed and uses what the engine does \
+                not allow: {}. A new deployment of it would be refused, and a workflow which reaches \
+                one of these elements fails there. If the model really needs one of them, add its \
+                name to '{}' (now {}).""",
+            adapterId,
+            processId,
+            uses,
+            key,
+            allowed);
 
   }
 
@@ -120,55 +146,71 @@ public final class CibSevenExecutionAllowListGuide extends AbstractBpmnParseList
   }
 
   /**
-   * Walks the model and notes each task type and each script language, keyed by the id of the
-   * element which uses it.
+   * Walks the model and notes each task type and each script language which the list does not
+   * allow, together with the element which uses it.
+   *
+   * @param element The element to look at, and below it
+   * @param parent The element around it, or null for the process
+   * @param owner The id of the nearest element around it which has an id
+   * @param allowed The names the allow list allows
+   * @param blocked Where each blocked use is noted
    */
   private static void collect(
       final Element element,
-      final Map<String, String> taskTypes,
-      final Map<String, String> scriptLanguages) {
+      final Element parent,
+      final String owner,
+      final Set<String> allowed,
+      final List<String> blocked) {
 
-    final var type = element.attributeNS(BpmnParse.CAMUNDA_BPMN_EXTENSIONS_NS, "type");
-    if ((type != null) && CHECKED_TASK_TYPES.contains(type.trim().toLowerCase(Locale.ROOT))) {
-      taskTypes.put(idOf(element), type.trim().toLowerCase(Locale.ROOT));
+    final var type = nameOf(element.attributeNS(BpmnParse.CAMUNDA_BPMN_EXTENSIONS_NS, "type"));
+    if ((type != null) && CHECKED_TASK_TYPES.contains(type) && !allowed.contains(type)) {
+      blocked.add("task type '%s' at %s".formatted(type, placeOf(element, parent, owner)));
     }
-    final var scriptFormat = element.attribute("scriptFormat");
-    if ((scriptFormat != null) && !scriptFormat.isBlank()) {
-      scriptLanguages.put(idOf(element), scriptFormat.trim().toLowerCase(Locale.ROOT));
+    var language = nameOf(element.attribute("scriptFormat"));
+    if ((language == null) && CONDITION_ELEMENTS.contains(element.getTagName())) {
+      language = nameOf(element.attribute("language"));
     }
-    final var language = element.attribute("language");
-    if ((language != null) && !language.isBlank() && CONDITION_ELEMENTS.contains(element.getTagName())) {
-      scriptLanguages.put(idOf(element), language.trim().toLowerCase(Locale.ROOT));
+    if ((language != null) && !allowed.contains(language)) {
+      blocked.add("script language '%s' at %s".formatted(language, placeOf(element, parent, owner)));
     }
+    final var id = element.attribute("id");
     for (final var child : element.elements()) {
-      collect(child, taskTypes, scriptLanguages);
+      collect(child, element, id != null
+          ? id
+          : owner, allowed, blocked);
     }
 
   }
 
-  private static String idOf(
-      final Element element) {
+  /** The name as the engine compares it with the allow list, or null if there is none. */
+  private static String nameOf(
+      final String attribute) {
+
+    return (attribute == null) || attribute.isBlank()
+        ? null
+        : attribute.trim().toLowerCase(Locale.ROOT);
+
+  }
+
+  /**
+   * Where a use is, in words a developer finds in the model: the element's id, or for an
+   * element without one (a listener's script, a condition) its kind, the id of the element it
+   * belongs to and its line.
+   */
+  private static String placeOf(
+      final Element element,
+      final Element parent,
+      final String owner) {
 
     final var id = element.attribute("id");
-    return id != null
-        ? id
-        : "%s in line %d".formatted(element.getTagName(), element.getLine());
-
-  }
-
-  private static String describe(
-      final Map<String, String> uses) {
-
-    final var text = new StringBuilder();
-    uses
-        .forEach((
-            element,
-            name) -> text
-                .append(text.isEmpty()
-                    ? ""
-                    : ", ")
-                .append("'%s' at '%s'".formatted(name, element)));
-    return text.toString();
+    if (id != null) {
+      return "'%s'".formatted(id);
+    }
+    // a 'camunda:script' says less than the listener or parameter which holds it
+    final var kind = "script".equals(element.getTagName()) && (parent != null)
+        ? parent.getTagName()
+        : element.getTagName();
+    return "the %s of '%s' in line %d".formatted(kind, owner, element.getLine());
 
   }
 

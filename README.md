@@ -202,8 +202,11 @@ DECISIONS.md). So under the defaults:
 - A model with a shell task or a mail task does not deploy. The message names the element and
   `execution-allow-list`. An external task deploys, and the adapter refuses it if the application
   did not mark it as implemented externally.
-- A script deploys with a WARN which names the key. A workflow which reaches it fails there,
-  because the engine checks the language only then.
+- A model with a script does not deploy either. The message names the element, the language and
+  `execution-allow-list`. This covers script tasks, scripts in listeners and in input or output
+  parameters, and conditions with a `language`. The engine itself would check the language only
+  when a workflow reaches the script. A model which is already in the engine stays readable with a
+  WARN. In the mode `report` the adapter only warns, in the mode `off` it says nothing.
 - An expression may not reach the engine's services, for example
   `${execution.processEngineServices.runtimeService}`. The engine's own deny list (reflection,
   `lang:import`, the engine configuration, `java.lang.Runtime` and more) holds as well. Expressions
