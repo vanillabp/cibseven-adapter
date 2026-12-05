@@ -175,11 +175,16 @@ end the start, because the check skips the property sources which a webapps modu
 adds. The same key written by the application still ends it. `CibSevenNextToTheCamunda7WebappsIT`
 tests both.
 
-One key is new:
+These keys are new:
 
-|        Key        | Default |                                                                  What it does                                                                  |
-|-------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| `modeler-enabled` | `false` | Whether the engine creates and checks the tables of CIB seven's modeler and AI chat (`MOD_*`, `CHAT_MESSAGES`). Only the adapter level exists. |
+|                  Key                  |   Default    |                                                                  What it does                                                                  |
+|---------------------------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| `modeler-enabled`                     | `false`      | Whether the engine creates and checks the tables of CIB seven's modeler and AI chat (`MOD_*`, `CHAT_MESSAGES`). Only the adapter level exists. |
+| `expression-hardening-mode`           | `enforce`    | What the engine does when an expression or a model breaks the lists below: `off`, `report` or `enforce`.                                       |
+| `execution-allow-list`                | `[external]` | The task types and script languages the engine may run. An empty list or `none` allows nothing.                                                |
+| `denied-expression-access`            | none         | Entries added to the deny list of expressions. `-name` removes a default.                                                                      |
+| `filter-expression-whitelist-enabled` | `true`       | Whether a task query or a filter may only use the expressions of the next key.                                                                 |
+| `allowed-filter-expressions`          | none         | The expressions a task query or a filter may use. With the module `spring-boot-webapps` the default is the engine's list.                      |
 
 CIB seven 2.2 added a modeler with tables of its own. CIB seven 3.0 calls them the webclient
 extensions and switches them on with the engine setting `webclientExtensionsEnabled`. When they are
@@ -189,6 +194,30 @@ only. VanillaBP does not use the modeler, so the adapter switches it off in ever
 in the repository's DECISIONS.md). In CIB seven 2.2 the engine's default was on, since 3.0 it is
 off. An application which wants it sets `modeler-enabled: true`. With a `table-prefix` it
 then needs the prefixed modeler tables, too, and the boot check says so when they are missing.
+
+CIB seven 3.0 added settings which limit what a model and an expression may do. Each of their keys
+defaults to what VanillaBP itself uses, and a key opens more (decision 13 in the repository's
+DECISIONS.md). So under the defaults:
+
+- A model with a shell task or a mail task does not deploy. The message names the element and
+  `execution-allow-list`. An external task deploys, and the adapter refuses it if the application
+  did not mark it as implemented externally.
+- A script deploys with a WARN which names the key. A workflow which reaches it fails there,
+  because the engine checks the language only then.
+- An expression may not reach the engine's services, for example
+  `${execution.processEngineServices.runtimeService}`. The engine's own deny list (reflection,
+  `lang:import`, the engine configuration, `java.lang.Runtime` and more) holds as well. Expressions
+  which name a task definition, read the workflow aggregate or call `now()` and `dateTime()` work.
+- A task query or a filter may hold no expression. The module `cibseven-adapter-spring-boot-webapps`
+  allows the engine's list (`${currentUser()}`, `${now()}` and a few more), because its tasklist
+  writes them. A key which the application sets wins, also an empty list.
+
+An engine plugin may not change these settings. It ends the start like a change to any other
+setting the adapter sets, unless `allow-plugins-to-change-adapter-settings` is `true`.
+
+On Quarkus an empty value counts as no value, so write `execution-allow-list: none` to allow
+nothing. The configuration of Quarkus expands `${...}` itself, so escape the dollar of a query
+expression there: `allowed-filter-expressions: \${currentUser()}`.
 
 Each adapter id gets its own embedded engine, named `vanillabp-cibseven-<id>`. Two engines must not
 share one set of tables. That holds across adapter types, too: a `cibseven` id and a `camunda7` or
