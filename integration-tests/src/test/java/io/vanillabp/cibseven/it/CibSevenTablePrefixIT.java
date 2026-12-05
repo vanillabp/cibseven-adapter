@@ -46,7 +46,7 @@ import io.vanillabp.spi.process.ProcessService;
 @SpringBootTest(classes = TestApplication.class, properties = {
     // own database. Test contexts are cached and live in parallel. The engine of another
     // context on the same H2 database would interfere.
-    "spring.datasource.url=jdbc:h2:mem:c7-table-prefix-it;DB_CLOSE_DELAY=-1", "vanillabp.prioritized-adapters=c7,c7p", "vanillabp.adapters.c7p.type=cibseven", "vanillabp.adapters.c7p.name-clash-avoidance=by-adapter", "vanillabp.adapters.c7p.table-prefix=NEW_", "vanillabp.adapters.c7p.database-schema-update=false", "vanillabp.workflow-modules.c7-it.adapters.c7p.resources-location=classpath*:c7-it/processes"
+    "spring.datasource.url=jdbc:h2:mem:c7-table-prefix-it;DB_CLOSE_DELAY=-1", "vanillabp.prioritized-adapters=c7,c7p", "vanillabp.adapters.c7p.type=cibseven", "vanillabp.adapters.c7p.name-clash-avoidance=by-adapter", "vanillabp.adapters.c7p.table-prefix=NEW_", "vanillabp.adapters.c7p.database-schema-update=false", "vanillabp.workflow-modules.c7-it.adapters.c7p.resources-location=classpath*:c7-it/processes", "vanillabp.adapters.c7p.execution-allow-list=external,javascript"
 })
 @ContextConfiguration(initializers = CibSevenTablePrefixIT.PrepareThePrefixedTables.class)
 @ExtendWith(SuppressOutputExtension.class)
