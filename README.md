@@ -200,8 +200,10 @@ defaults to what VanillaBP itself uses, and a key opens more (decision 13 in the
 DECISIONS.md). So under the defaults:
 
 - A model with a shell task or a mail task does not deploy. The message names the element and
-  `execution-allow-list`. An external task deploys, and the adapter refuses it if the application
-  did not mark it as implemented externally.
+  `execution-allow-list`. VanillaBP itself uses no external tasks. The entry `external` is for a
+  task which something else serves: mark it with `implemented-externally: true`, see
+  [A task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves).
+  The adapter refuses every external task without that mark.
 - A model with a script does not deploy either. The message names the element, the language and
   `execution-allow-list`. This covers script tasks, scripts in listeners and in input or output
   parameters, and conditions with a `language`. The engine itself would check the language only

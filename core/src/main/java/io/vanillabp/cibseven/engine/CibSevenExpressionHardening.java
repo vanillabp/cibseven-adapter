@@ -62,9 +62,11 @@ public final class CibSevenExpressionHardening {
   public static final String DEFAULT_MODE = ProcessEngineConfigurationImpl.EXPRESSION_HARDENING_MODE_ENFORCE;
 
   /**
-   * The allow list the adapter starts with. VanillaBP needs only external tasks, and only for
-   * the tasks the application marks as implemented externally. The adapter refuses every
-   * other external task while it deploys.
+   * The allow list the adapter starts with. VanillaBP itself uses no external tasks. The entry
+   * is there for a task which something else serves: the application marks it with the property
+   * {@code implemented-externally: true}, and that property is the consent, task by task (see
+   * <a href="https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves">A task something else serves</a>). The adapter refuses every external task
+   * without the mark while it deploys.
    */
   public static final List<String> DEFAULT_EXECUTION_ALLOW_LIST = List.of("external");
 
