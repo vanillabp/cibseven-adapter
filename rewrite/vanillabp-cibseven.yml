@@ -135,6 +135,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7JobExecutorSleep
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenJobExecutorSleep
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7KeysBelowOtherAdapters
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenKeysBelowOtherAdapters
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7SleepUntilSomethingIsDue
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenSleepUntilSomethingIsDue
   - org.openrewrite.java.ChangeType:
@@ -381,6 +384,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7JobExecutorSleepTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenJobExecutorSleepTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7KeysBelowOtherAdaptersTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenKeysBelowOtherAdaptersTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7MessageNamedByExpressionTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenMessageNamedByExpressionTest
   - org.openrewrite.java.ChangeType:
@@ -609,9 +615,6 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.deployment.Camunda7IntegrationProcessor
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.deployment.CibSevenIntegrationProcessor
   - org.openrewrite.java.ChangeType:
-      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.deployment.config.Camunda7Properties
-      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.deployment.config.CibSevenProperties
-  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7AdapterDiscoveryTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenAdapterDiscoveryTest
   - org.openrewrite.java.ChangeType:
@@ -629,6 +632,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7DefaultDataSourceByItsNameTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenDefaultDataSourceByItsNameTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7EmergencyExitAsConfigurationEndsTheStartTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenEmergencyExitAsConfigurationEndsTheStartTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7EmergencyExitAsSystemPropertyTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenEmergencyExitAsSystemPropertyTest
@@ -774,6 +780,15 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.Camunda7QuarkusEngineHolderPoolSizeTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.CibSevenQuarkusEngineHolderPoolSizeTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.unknownkeys.Camunda7KeysBelowAnotherAdapterTypeEndTheStartTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.unknownkeys.CibSevenKeysBelowAnotherAdapterTypeEndTheStartTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.unknownkeys.Camunda7TypoInAWorkflowSectionEndsTheStartTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.unknownkeys.CibSevenTypoInAWorkflowSectionEndsTheStartTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.unknownkeys.Camunda7TypoInTheAdapterSectionEndsTheStartTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.unknownkeys.CibSevenTypoInTheAdapterSectionEndsTheStartTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.it.Camunda7DmnFeelLegacyBehaviorTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.it.CibSevenDmnFeelLegacyBehaviorTest
   - org.openrewrite.java.ChangeType:
@@ -809,6 +824,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.Camunda7QuarkusEngineRegistry
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.CibSevenQuarkusEngineRegistry
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.Camunda7QuarkusKeysOfOtherAdapters
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.CibSevenQuarkusKeysOfOtherAdapters
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.Camunda7QuarkusProcessEngineConfiguration
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.CibSevenQuarkusProcessEngineConfiguration
@@ -854,6 +872,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.Camunda7AdapterConfiguration
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.CibSevenAdapterConfiguration
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.Camunda7KeysBelowOtherAdaptersCheck
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.CibSevenKeysBelowOtherAdaptersCheck
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.Camunda7VersionOneKeys
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.CibSevenVersionOneKeys
