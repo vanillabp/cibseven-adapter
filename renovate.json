@@ -49,6 +49,14 @@
         "com.fasterxml.uuid:java-uuid-generator"
       ],
       "enabled": false
+    },
+    {
+      "description": "The modules which both platforms use take the older of the two versions which the Spring Boot BOM and the Quarkus BOM manage. Those versions move when the older BOM moves, never on their own, so Renovate leaves the files which hold them alone. The files come from the Camunda 7 adapter, which has the same rule.",
+      "matchFileNames": [
+        "core/pom.xml",
+        "test-coverage-report/coverage-gate/pom.xml"
+      ],
+      "enabled": false
     }
   ]
 }
