@@ -151,7 +151,8 @@ after the setters of the engine configuration, which CIB seven kept:
 `database-schema-update`, `history-time-to-live`, `data-source-name`, `table-prefix`,
 `serialization-format`, `engine-plugins`, `tenant-id`, `accept-unscoped-identifiers`,
 `allow-listeners`, `sleep-until-something-is-due`, `db-metrics-reporting`,
-`dmn-feel-legacy-behavior`, `history-level` and `allow-plugins-to-change-adapter-settings`. The
+`dmn-feel-legacy-behavior`, `history-level`, `allow-plugins-to-change-adapter-settings` and the
+block `job-executor`, which sizes the thread pool of the job executor and says how it fetches jobs. The
 [README of the Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter#configuration)
 describes each of them. The adapter reads none of CIB seven's own keys (`camunda.bpm.*`,
 `quarkus.cibseven.*`), because it does not use CIB seven's starter or extension.
