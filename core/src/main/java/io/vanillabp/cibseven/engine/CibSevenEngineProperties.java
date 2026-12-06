@@ -68,6 +68,14 @@ package io.vanillabp.cibseven.engine;
  *       plugin of the application may change a setting which the adapter sets itself. Then
  *       the start goes on with a WARN per changed setting. Default <code>false</code>, which
  *       ends the start. See {@link CibSevenAdapterSettingsGuard}.</li>
+ *   <li><code>modeler-enabled</code> - OPTIONAL. Whether the engine runs the tables of CIB
+ *       seven's modeler. Default <code>false</code>, unlike the engine's own default, see
+ *       {@link CibSevenModeler}.</li>
+ *   <li><code>expression-hardening-mode</code>, <code>execution-allow-list</code>,
+ *       <code>denied-expression-access</code>, <code>filter-expression-whitelist-enabled</code>
+ *       and <code>allowed-filter-expressions</code> - OPTIONAL. The security settings of CIB
+ *       seven 3.0 for expressions, scripts and task types. Each default allows only what
+ *       VanillaBP itself uses, see {@link CibSevenExpressionHardening}.</li>
  * </ul>
  */
 public class CibSevenEngineProperties {
@@ -108,8 +116,7 @@ public class CibSevenEngineProperties {
 
   /**
    * The serialization format for a shared value the engine has no variable type for, e.g.
-   * {@code application/json} (the SPIN JSON dataformat) or {@code application/xstream}
-   * (camunda-xstream). Such a value is a nested value, or a number this engine cannot store
+   * {@code application/json} (the SPIN JSON dataformat). Such a value is a nested value, or a number this engine cannot store
    * as itself. The format is applied twice. First to the engine's
    * {@code defaultSerializationFormat}, so an application configures the format once. Then
    * per written variable, so a workflow module or a single workflow may override it
@@ -125,8 +132,8 @@ public class CibSevenEngineProperties {
   /**
    * The Camunda engine plugins of this adapter id. Each one is a named section. It names a
    * class and has its own properties, and Camunda itself applies them (see
-   * {@link CibSevenEnginePlugins}). This is how a serialization dataformat (camunda-xstream,
-   * SPIN) gets into an engine VanillaBP builds. It is per adapter id, so two embedded engines
+   * {@link CibSevenEnginePlugins}). This is how a serialization dataformat such as
+   * SPIN gets into an engine VanillaBP builds. It is per adapter id, so two embedded engines
    * can have different plugins.
    */
   private java.util.Map<String, CibSevenEnginePluginProperties> enginePlugins = java.util.Map.of();
@@ -221,6 +228,50 @@ public class CibSevenEngineProperties {
    * module of the adapter id.
    */
   private CibSevenJobExecutorProperties jobExecutor = new CibSevenJobExecutorProperties();
+
+  /**
+   * Whether the engine runs the tables of CIB seven's modeler (the engine setting
+   * {@code webclientExtensionsEnabled}). Default <code>false</code>: VanillaBP does not use the
+   * modeler, and with a table prefix the engine would not start on a schema without the
+   * prefixed modeler tables. See {@link CibSevenModeler}.
+   * <p>
+   * There is only this adapter level. The setting belongs to the engine.
+   */
+  private boolean modelerEnabled = false;
+
+  /**
+   * What the engine does when an expression breaks the deny list or a model uses what the
+   * allow list does not name: <code>off</code>, <code>report</code> or <code>enforce</code>.
+   * See {@link CibSevenExpressionHardening}. There is only this adapter level, because the
+   * setting belongs to the engine.
+   */
+  private String expressionHardeningMode = CibSevenExpressionHardening.DEFAULT_MODE;
+
+  /**
+   * The task types and script languages the engine may run. Default <code>[external]</code>,
+   * and an empty list allows nothing. See {@link CibSevenExpressionHardening}.
+   */
+  private java.util.List<String> executionAllowList = CibSevenExpressionHardening.DEFAULT_EXECUTION_ALLOW_LIST;
+
+  /**
+   * Entries added to the deny list of expressions, which starts with the engine's defaults
+   * and the adapter's own entries. An entry <code>-name</code> removes a default. See
+   * {@link CibSevenExpressionHardening}.
+   */
+  private java.util.List<String> deniedExpressionAccess = java.util.List.of();
+
+  /**
+   * Whether an expression in a task query or a filter may only be one of
+   * {@link #allowedFilterExpressions}. Default <code>true</code>.
+   */
+  private boolean filterExpressionWhitelistEnabled = true;
+
+  /**
+   * The expressions a task query or a filter may use. Default none, so a query may only hold
+   * plain values. The module of CIB seven's web applications allows the engine's list where
+   * the application does not set this key. See {@link CibSevenExpressionHardening}.
+   */
+  private java.util.List<String> allowedFilterExpressions;
 
   /**
    * What the engine does to its schema on boot, e.g. <code>true</code>,
@@ -531,6 +582,138 @@ public class CibSevenEngineProperties {
     this.jobExecutor = jobExecutor == null
         ? new CibSevenJobExecutorProperties()
         : jobExecutor;
+  }
+
+  /**
+   * Whether the engine runs the tables of CIB seven's modeler.
+   *
+   * @return Whether the modeler's tables are created and checked
+   */
+  public boolean isModelerEnabled() {
+    return modelerEnabled;
+  }
+
+  /**
+   * Whether the engine runs the tables of CIB seven's modeler.
+   *
+   * @param modelerEnabled Whether the modeler's tables are created and checked
+   */
+  public void setModelerEnabled(
+      final boolean modelerEnabled) {
+    this.modelerEnabled = modelerEnabled;
+  }
+
+  /**
+   * What the engine does when an expression or a model breaks one of its security lists.
+   *
+   * @return <code>off</code>, <code>report</code> or <code>enforce</code>
+   */
+  public String getExpressionHardeningMode() {
+    return expressionHardeningMode;
+  }
+
+  /**
+   * What the engine does when an expression or a model breaks one of its security lists.
+   *
+   * @param expressionHardeningMode <code>off</code>, <code>report</code> or
+   *          <code>enforce</code>
+   */
+  public void setExpressionHardeningMode(
+      final String expressionHardeningMode) {
+    this.expressionHardeningMode = expressionHardeningMode;
+  }
+
+  /**
+   * The task types and script languages the engine may run.
+   *
+   * @return The names, empty to allow nothing
+   */
+  public java.util.List<String> getExecutionAllowList() {
+    return executionAllowList;
+  }
+
+  /**
+   * The task types and script languages the engine may run.
+   *
+   * @param executionAllowList The names, empty to allow nothing
+   */
+  public void setExecutionAllowList(
+      final java.util.List<String> executionAllowList) {
+    this.executionAllowList = executionAllowList == null
+        ? java.util.List.of()
+        : executionAllowList;
+  }
+
+  /**
+   * The entries added to the deny list of expressions.
+   *
+   * @return The entries, empty for the defaults alone
+   */
+  public java.util.List<String> getDeniedExpressionAccess() {
+    return deniedExpressionAccess;
+  }
+
+  /**
+   * The entries added to the deny list of expressions.
+   *
+   * @param deniedExpressionAccess The entries, <code>-name</code> removes a default
+   */
+  public void setDeniedExpressionAccess(
+      final java.util.List<String> deniedExpressionAccess) {
+    this.deniedExpressionAccess = deniedExpressionAccess == null
+        ? java.util.List.of()
+        : deniedExpressionAccess;
+  }
+
+  /**
+   * Whether an expression in a task query or a filter is checked against
+   * {@link #getAllowedFilterExpressions()}.
+   *
+   * @return Whether the check is on
+   */
+  public boolean isFilterExpressionWhitelistEnabled() {
+    return filterExpressionWhitelistEnabled;
+  }
+
+  /**
+   * Whether an expression in a task query or a filter is checked.
+   *
+   * @param filterExpressionWhitelistEnabled Whether the check is on
+   */
+  public void setFilterExpressionWhitelistEnabled(
+      final boolean filterExpressionWhitelistEnabled) {
+    this.filterExpressionWhitelistEnabled = filterExpressionWhitelistEnabled;
+  }
+
+  /**
+   * The expressions a task query or a filter may use.
+   *
+   * @return The expressions, empty where queries may hold plain values only
+   */
+  public java.util.List<String> getAllowedFilterExpressions() {
+    return allowedFilterExpressions == null
+        ? java.util.List.of()
+        : allowedFilterExpressions;
+  }
+
+  /**
+   * Whether the application set the expressions a task query or a filter may use. Where it did
+   * not, a module may put in its own default, as the module of the web applications does.
+   *
+   * @return Whether the key is set, also to an empty list
+   */
+  public boolean hasAllowedFilterExpressions() {
+    return allowedFilterExpressions != null;
+  }
+
+  /**
+   * The expressions a task query or a filter may use.
+   *
+   * @param allowedFilterExpressions The expressions, empty for plain values only
+   */
+  public void setAllowedFilterExpressions(
+      final java.util.List<String> allowedFilterExpressions) {
+    this.allowedFilterExpressions = allowedFilterExpressions;
   }
 
   /**
