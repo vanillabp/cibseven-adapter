@@ -175,6 +175,35 @@ public class CibSevenEngineProducer {
 
   }
 
+  /**
+   * Copies the keys of the job executor which are set. A key which is not set keeps the default
+   * of the platform-neutral model.
+   */
+  private static void toJobExecutorProperties(
+      final VanillaBpCibSevenProperties.CibSevenJobExecutorKeys keys,
+      final io.vanillabp.cibseven.engine.CibSevenJobExecutorProperties properties) {
+
+    if (keys == null) {
+      return;
+    }
+    keys.corePoolSize().ifPresent(properties::setCorePoolSize);
+    keys.maxPoolSize().ifPresent(properties::setMaxPoolSize);
+    keys.queueCapacity().ifPresent(properties::setQueueCapacity);
+    keys.maxJobsPerAcquisition().ifPresent(properties::setMaxJobsPerAcquisition);
+    keys.lockTime().ifPresent(properties::setLockTime);
+    keys.waitTime().ifPresent(properties::setWaitTime);
+    keys.maxWait().ifPresent(properties::setMaxWait);
+    keys.waitIncreaseFactor().ifPresent(properties::setWaitIncreaseFactor);
+    keys.backoffTime().ifPresent(properties::setBackoffTime);
+    keys.maxBackoff().ifPresent(properties::setMaxBackoff);
+    keys.backoffDecreaseThreshold().ifPresent(properties::setBackoffDecreaseThreshold);
+    keys.acquireByPriority().ifPresent(properties::setAcquireByPriority);
+    keys.preferTimerJobs().ifPresent(properties::setPreferTimerJobs);
+    keys.priorityRangeMin().ifPresent(properties::setPriorityRangeMin);
+    keys.priorityRangeMax().ifPresent(properties::setPriorityRangeMax);
+
+  }
+
   private static CibSevenEngineProperties toEngineProperties(
       final VanillaBpCibSevenProperties.CibSevenAdapterKeys keys) {
 
@@ -192,6 +221,7 @@ public class CibSevenEngineProducer {
     keys.dbMetricsReporting().ifPresent(properties::setDbMetricsReporting);
     keys.dmnFeelLegacyBehavior().ifPresent(properties::setDmnFeelLegacyBehavior);
     keys.allowPluginsToChangeAdapterSettings().ifPresent(properties::setAllowPluginsToChangeAdapterSettings);
+    toJobExecutorProperties(keys.jobExecutor(), properties.getJobExecutor());
     keys.modelerEnabled().ifPresent(properties::setModelerEnabled);
     keys.expressionHardeningMode().ifPresent(properties::setExpressionHardeningMode);
     keys.executionAllowList().ifPresent(properties::setExecutionAllowList);
