@@ -107,17 +107,30 @@
 
   <dependencyManagement>
     <dependencies>
-      <!-- CIB seven's own BOM comes first, so its versions win over those of Spring Boot and
-           Quarkus. The JSON data format of Spin in CIB seven 3.0 needs json-path 3, for
-           Jackson 3. Spring Boot 4.1 and Quarkus manage json-path 2, and with it the engine
-           does not start: SPIN/JACKSON-JSON-01018. The BOM also names the versions of MyBatis,
-           Joda-Time and java-uuid-generator the engine is built against. -->
+      <!-- CIB seven's own BOM. It names the versions of MyBatis, Joda-Time and
+           java-uuid-generator the engine is built against, which neither platform BOM manages.
+           The platform BOMs are imported in spring-boot-parent/pom.xml and quarkus/pom.xml.
+           Maven takes the imports of a child before those of its parent, so for a library which
+           a platform BOM manages as well, the platform BOM wins over this one. json-path is
+           such a library, so it has a pin of its own below. -->
       <dependency>
         <groupId>org.cibseven.bpm</groupId>
         <artifactId>cibseven-bom</artifactId>
         <version>${cibseven.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- The JSON data format of Spin in CIB seven 3.0 needs json-path 3.0.0 or newer, for
+           Jackson 3. Spring Boot 4.1 and Quarkus manage an older one, and with it the engine
+           does not start: SPIN/JACKSON-JSON-01018. An entry written here beats every import, so
+           both platforms get this version. The value is the one cibseven-bom 3.0.0 manages.
+           Keep this pin until the Spring Boot and Quarkus BOMs manage json-path 3.0.0 or newer.
+           See decision 73 in the Camunda 7 adapter's DECISIONS.md, which decision 1 in the
+           repository's DECISIONS.md makes binding here. -->
+      <dependency>
+        <groupId>com.jayway.jsonpath</groupId>
+        <artifactId>json-path</artifactId>
+        <version>3.0.0</version>
       </dependency>
       <dependency>
         <groupId>io.vanillabp</groupId>
