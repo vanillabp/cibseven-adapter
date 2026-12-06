@@ -339,7 +339,11 @@ public class CibSevenEngineHolder implements CibSevenWorkflowProcessingLifecycle
     // the keys of the job executor are checked before the thread pool exists, so a wrong
     // value ends the start before any thread is made
     final var jobExecutorSettings = properties.getJobExecutor();
-    io.vanillabp.cibseven.engine.CibSevenJobExecutorSettings.validate(adapterId, jobExecutorSettings);
+    // the keys a fork adds in files of its own are checked in the same pass, so their problems
+    // join the same message. See decision 72 in the Camunda 7 adapter's DECISIONS.md
+    final var additionalSettings = CibSevenSpringAdditionalKeys.read(adapterId, applicationContext);
+    io.vanillabp.cibseven.engine.CibSevenJobExecutorSettings.validate(adapterId, jobExecutorSettings,
+        additionalSettings);
     io.vanillabp.cibseven.engine.CibSevenJobExecutorSettings
         .connectionPoolWarning(adapterId, jobExecutorSettings, CibSevenConnectionPoolSize.of(dataSource))
         .ifPresent(log::warn);
@@ -452,6 +456,8 @@ public class CibSevenEngineHolder implements CibSevenWorkflowProcessingLifecycle
     // by due date, and these keys add theirs in front of it
     io.vanillabp.cibseven.engine.CibSevenJobExecutorSettings.applyTo(configuration, this.jobExecutor,
         jobExecutorSettings);
+    // the keys a fork adds. They come after the adapter's own, so a fork can build on them
+    additionalSettings.applyTo(configuration, this.jobExecutor);
 
     // the FEEL implementation decisions are evaluated with. The older one needs no FEEL
     // engine library, which is what an application needs next to the Operaton adapter

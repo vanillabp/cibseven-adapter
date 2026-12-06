@@ -98,6 +98,11 @@ public class CibSevenEngineProducer {
         .sorted()
         .toList();
 
+    // a key a fork declares stands below every adapter id for the check of unknown keys. Below
+    // an id of another type nothing reads it, so it ends the start
+    CibSevenQuarkusAdditionalKeys
+        .endTheStartOnKeysOfOtherAdapters(cibsevenAdapterIds, ConfigProvider.getConfig().getPropertyNames());
+
     // a key of the engine's own Quarkus extension would change nothing, and Quarkus only
     // warns about it. So it ends the start, with what to write instead
     if (!cibsevenAdapterIds.isEmpty()) {
