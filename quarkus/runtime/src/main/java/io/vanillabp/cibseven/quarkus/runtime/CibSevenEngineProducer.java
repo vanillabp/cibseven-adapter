@@ -103,11 +103,20 @@ public class CibSevenEngineProducer {
     CibSevenQuarkusAdditionalKeys
         .endTheStartOnKeysOfOtherAdapters(cibsevenAdapterIds, ConfigProvider.getConfig().getPropertyNames());
 
+    // a key of this adapter below an id of another type passes the check for unknown keys,
+    // because the mapping of this adapter knows it below every id. Nothing reads it there
+    CibSevenQuarkusKeysOfOtherAdapters.endTheStartOnKeysBelowOtherAdapters(
+        cibsevenAdapterIds, ConfigProvider.getConfig().getPropertyNames());
+
     // a key of the engine's own Quarkus extension would change nothing, and Quarkus only
     // warns about it. So it ends the start, with what to write instead
     if (!cibsevenAdapterIds.isEmpty()) {
       CibSevenEngineExtensionKeys
           .endTheStartOnKeysOfTheEngineExtension(cibsevenAdapterIds, ConfigProvider.getConfig().getPropertyNames());
+      // the overlay maps the emergency exit. So a value in application.yaml would be taken
+      // over by the mapping and still change nothing
+      io.vanillabp.cibseven.wiring.SuspendedProcessDefinitions
+          .refuseTheSwitchSetAsConfiguration(whereTheSwitchIsSetAsConfiguration());
     }
 
     // checked for all ids before the first engine is built. So one boot names every id
@@ -164,6 +173,30 @@ public class CibSevenEngineProducer {
         });
 
     return new CibSevenQuarkusEngineRegistry(engines);
+
+  }
+
+  /**
+   * Every configuration source outside the system properties and the environment variables
+   * where the emergency exit for suspended process definitions is written, for example
+   * <code>application.yaml</code>.
+   *
+   * @return The names of those sources, empty if there is none
+   */
+  static List<String> whereTheSwitchIsSetAsConfiguration() {
+
+    final var result = new java.util.ArrayList<String>();
+    for (final var source : ConfigProvider
+        .getConfig()
+        .getConfigSources()) {
+      if ((source instanceof io.smallrye.config.SysPropConfigSource) || (source instanceof io.smallrye.config.EnvConfigSource)) {
+        continue;
+      }
+      if (source.getValue(io.vanillabp.cibseven.wiring.SuspendedProcessDefinitions.IGNORE_PROPERTY) != null) {
+        result.add("configuration source '%s'".formatted(source.getName()));
+      }
+    }
+    return result;
 
   }
 

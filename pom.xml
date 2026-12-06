@@ -88,7 +88,7 @@
          the report -->
     <coverage.rule>90</coverage.rule>
     <spi-for-java.version>2.0.0</spi-for-java.version>
-    <adapter-platform.version>2.0.0</adapter-platform.version>
+    <adapter-platform.version>2.0.1-SNAPSHOT</adapter-platform.version>
     <!-- The CIB seven minor this adapter is built and tested with, in its public release
          x.y.0. The minor is part of the adapter version, too (see decision 3 in the
          repository's DECISIONS.md). An application with a patch release of CIB seven may set

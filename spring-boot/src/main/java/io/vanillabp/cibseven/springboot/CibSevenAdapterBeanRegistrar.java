@@ -95,6 +95,16 @@ public class CibSevenAdapterBeanRegistrar implements BeanRegistrar {
           whereTheSwitchIsSetAsConfiguration(environment));
     }
 
+    // a key of this adapter below an id of another type is bound by the overlay, so the
+    // platform counts it as read. Nothing reads it there, so it ends the start
+    if (!cibsevenAdapterIds.isEmpty()) {
+      registry.registerBean(
+          "CibSeven_KeysBelowOtherAdaptersCheck",
+          CibSevenKeysBelowOtherAdaptersCheck.class,
+          spec -> spec.supplier(supplierContext -> new CibSevenKeysBelowOtherAdaptersCheck(
+              cibsevenAdapterIds, environment)));
+    }
+
     cibsevenAdapterIds
         .forEach(adapterId -> {
 
