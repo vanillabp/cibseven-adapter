@@ -771,8 +771,17 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.Camunda7AdditionalKeysUnknownCheckTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.CibSevenAdditionalKeysUnknownCheckTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.Camunda7CompetingAcquisitionKeys
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.CibSevenCompetingAcquisitionKeys
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.Camunda7ExclusiveAcquisitionKeys
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.CibSevenExclusiveAcquisitionKeys
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.Camunda7KeysReplacingTheSameKeyTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.CibSevenKeysReplacingTheSameKeyTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.Camunda7ReplacedEngineExtensionKeysTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.additionalkeys.CibSevenReplacedEngineExtensionKeysTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.Camunda7EngineExtensionKeysEdgeCasesTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.runtime.CibSevenEngineExtensionKeysEdgeCasesTest
@@ -914,6 +923,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.additionalkeys.Camunda7AdditionalKeysTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.additionalkeys.CibSevenAdditionalKeysTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.additionalkeys.Camunda7CompetingAcquisitionKeys
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.additionalkeys.CibSevenCompetingAcquisitionKeys
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.additionalkeys.Camunda7ExclusiveAcquisitionKeys
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.additionalkeys.CibSevenExclusiveAcquisitionKeys
