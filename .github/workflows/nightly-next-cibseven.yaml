@@ -12,10 +12,6 @@ name: Nightly against the next CIB seven
 # A red night gets an issue, written by nightly-issue.yaml, like a red night against the
 # platform snapshot.
 "on":
-  schedule:
-    # half an hour after the night against the platform snapshot, so the two never compete
-    # for the runner cache and a queue does not start them together
-    - cron: "47 2 * * *"
   workflow_dispatch:
     inputs:
       cibseven-version:

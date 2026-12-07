@@ -13,10 +13,6 @@ name: Sync from the Camunda 7 adapter
 # The Camunda 7 adapter's CI knows nothing of this repository, and it should not: a red sync
 # here must never hold up a change there.
 "on":
-  schedule:
-    # an hour after the nightly against the next CIB seven, so the runners of the three nights
-    # never overlap
-    - cron: "47 3 * * *"
   workflow_dispatch:
     inputs:
       camunda7-ref:
