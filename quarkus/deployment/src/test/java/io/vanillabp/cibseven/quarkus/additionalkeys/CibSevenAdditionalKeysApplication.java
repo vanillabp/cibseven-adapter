@@ -34,6 +34,31 @@ final class CibSevenAdditionalKeysApplication {
   static JavaArchive archive(
       final String configuration) {
 
+    return archive(configuration, CibSevenExclusiveAcquisitionKeys.class);
+
+  }
+
+  /**
+   * The archive of an application with a second fork's key, which replaces the same old keys as
+   * {@link CibSevenExclusiveAcquisitionKeys}.
+   *
+   * @return The archive
+   */
+  static JavaArchive archiveWithTwoKeysReplacingTheSameKey() {
+
+    return archive("application", CibSevenExclusiveAcquisitionKeys.class, CibSevenCompetingAcquisitionKeys.class)
+        .addClass(CibSevenCompetingAcquisitionKeys.class);
+
+  }
+
+  /**
+   * The archive of the application, with the given implementations in one file in
+   * <code>META-INF/services</code>. A second file of the same name would not replace the first.
+   */
+  private static JavaArchive archive(
+      final String configuration,
+      final Class<?>... implementations) {
+
     return ShrinkWrap
         .create(JavaArchive.class)
         .addClass(TestAggregate.class)
@@ -41,7 +66,7 @@ final class CibSevenAdditionalKeysApplication {
         .addClass(TestWorkflowService.class)
         .addClass(CibSevenExclusiveAcquisitionKeys.class)
         .addClass(CibSevenAdditionalKeysApplication.class)
-        .addAsServiceProvider(CibSevenAdditionalKeys.class, CibSevenExclusiveAcquisitionKeys.class)
+        .addAsServiceProvider(CibSevenAdditionalKeys.class, implementations)
         .addAsResource("additional-keys/%s.yaml".formatted(configuration), "application.yaml")
         .addAsResource("c7-test/processes/test-process.bpmn", "c7-test/processes/test-process.bpmn")
         .addAsResource("workflow-module-descriptor/workflow-module", "META-INF/workflow-module");

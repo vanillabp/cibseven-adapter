@@ -3,6 +3,7 @@ package io.vanillabp.cibseven.quarkus.runtime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.microprofile.config.ConfigProvider;
@@ -105,6 +106,18 @@ public final class CibSevenQuarkusAdditionalKeys implements ConfigBuilder {
       return;
     }
     throw CibSevenKeysBelowOtherAdapters.refusal(findings, cibsevenAdapterIds);
+
+  }
+
+  /**
+   * The keys of the engine's Quarkus extension which the declared keys replace.
+   *
+   * @return For each replaced key below <code>quarkus.&lt;name&gt;.</code> the name of the key
+   *         which replaces it
+   */
+  static Map<String, String> replacedExtensionKeys() {
+
+    return CibSevenAdditionalSettings.replacedExtensionKeysOf(CibSevenAdditionalSettings.load(classLoader()));
 
   }
 

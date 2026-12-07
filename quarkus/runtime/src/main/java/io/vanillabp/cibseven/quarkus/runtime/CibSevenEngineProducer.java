@@ -112,7 +112,8 @@ public class CibSevenEngineProducer {
     // warns about it. So it ends the start, with what to write instead
     if (!cibsevenAdapterIds.isEmpty()) {
       CibSevenEngineExtensionKeys
-          .endTheStartOnKeysOfTheEngineExtension(cibsevenAdapterIds, ConfigProvider.getConfig().getPropertyNames());
+          .endTheStartOnKeysOfTheEngineExtension(cibsevenAdapterIds, ConfigProvider.getConfig().getPropertyNames(),
+              CibSevenQuarkusAdditionalKeys.replacedExtensionKeys());
       // the overlay maps the emergency exit. So a value in application.yaml would be taken
       // over by the mapping and still change nothing
       io.vanillabp.cibseven.wiring.SuspendedProcessDefinitions

@@ -16,6 +16,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import io.vanillabp.cibseven.deployment.CibSevenDeploymentService;
+import io.vanillabp.cibseven.engine.CibSevenAdditionalSettings;
 import io.vanillabp.cibseven.engine.CibSevenEngineProperties;
 import io.vanillabp.cibseven.engine.CibSevenInstanceIdentity;
 import io.vanillabp.cibseven.processservice.CibSevenProcessService;
@@ -88,7 +89,8 @@ public class CibSevenAdapterBeanRegistrar implements BeanRegistrar {
           propertyNames(environment),
           CibSevenVersionOneKeys.webappsModuleIsPresent(classLoader),
           CibSevenVersionOneKeys.externalTaskClientIsPresent(classLoader),
-          CibSevenVersionOneKeys.engineExternalTaskClientIsPresent(classLoader));
+          CibSevenVersionOneKeys.engineExternalTaskClientIsPresent(classLoader),
+          CibSevenAdditionalSettings.replacedStarterKeysOf(CibSevenAdditionalSettings.load(applicationClassLoader())));
       // the overlay binds the emergency exit. So a value in application.yaml would be
       // taken over by the binding and still change nothing
       io.vanillabp.cibseven.wiring.SuspendedProcessDefinitions.refuseTheSwitchSetAsConfiguration(
@@ -435,6 +437,23 @@ public class CibSevenAdapterBeanRegistrar implements BeanRegistrar {
       final String adapterId) {
 
     return workflowModuleId -> overlay.configuredTenantFor(adapterId, workflowModuleId);
+
+  }
+
+  /**
+   * The class loader of the application, which finds the additional keys of a fork. A registrar
+   * is not told the class loader of its context, so it takes the context class loader of the
+   * thread. While an application starts, that is the class loader of the application. An
+   * {@code ApplicationContextRunner} with a class loader of its own sets it there as well.
+   */
+  private static ClassLoader applicationClassLoader() {
+
+    final var contextClassLoader = Thread
+        .currentThread()
+        .getContextClassLoader();
+    return contextClassLoader != null
+        ? contextClassLoader
+        : CibSevenAdapterBeanRegistrar.class.getClassLoader();
 
   }
 
