@@ -3,8 +3,7 @@ package io.vanillabp.cibseven.it;
 import org.cibseven.spin.impl.json.jackson.format.JacksonJsonDataFormat;
 import org.cibseven.spin.spi.DataFormatConfigurator;
 
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.cfg.DateTimeFeature;
 
 /**
  * What <code>UPGRADE.md</code> tells an application to write when its own code stores
@@ -25,10 +24,8 @@ public class JavaTimeForSpin implements DataFormatConfigurator<JacksonJsonDataFo
   public void configure(
       final JacksonJsonDataFormat dataFormat) {
 
-    dataFormat
-        .getObjectMapper()
-        .registerModule(new JavaTimeModule())
-        .registerModule(new Jdk8Module());
+    dataFormat.setObjectMapper(
+        dataFormat.getObjectMapper().rebuild().enable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build());
 
   }
 
