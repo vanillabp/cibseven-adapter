@@ -117,6 +117,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryLevel
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryLevel
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryTimeToLive
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryTimeToLive
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7IdGenerator
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenIdGenerator
   - org.openrewrite.java.ChangeType:
@@ -372,6 +375,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryLevelTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryLevelTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryTimeToLiveTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryTimeToLiveTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7IdGeneratorTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenIdGeneratorTest
   - org.openrewrite.java.ChangeType:
@@ -507,6 +513,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7HandlersOfTheOwnVersionIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenHandlersOfTheOwnVersionIT
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7JavaTimeInSpinJsonIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenJavaTimeInSpinJsonIT
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7JobExecutorLifecycleIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenJobExecutorLifecycleIT
   - org.openrewrite.java.ChangeType:
@@ -545,6 +554,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7OptimisticLockingCollisionIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenOptimisticLockingCollisionIT
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7OwnJavaTimeVariablesInSpinIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenOwnJavaTimeVariablesInSpinIT
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7ParamTypesIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenParamTypesIT
@@ -651,8 +663,17 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7ForkOnTheSameTablesTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenForkOnTheSameTablesTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7HistoryTimeToLivePartOfADayTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenHistoryTimeToLivePartOfADayTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7HistoryTimeToLiveWithoutUnitTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenHistoryTimeToLiveWithoutUnitTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7IdGeneratorTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenIdGeneratorTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7JavaTimeInSpinTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenJavaTimeInSpinTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7JobExecutorDefaultsTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenJobExecutorDefaultsTest
@@ -692,6 +713,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7OnlyANamedDataSourceTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenOnlyANamedDataSourceTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7OwnJavaTimeVariablesInSpinTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenOwnJavaTimeVariablesInSpinTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7PluginAllowedToChangeAnAdapterSettingTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenPluginAllowedToChangeAnAdapterSettingTest
@@ -942,6 +966,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.Camunda7EngineHolderTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.CibSevenEngineHolderTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.Camunda7HistoryTimeToLiveTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.CibSevenHistoryTimeToLiveTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.Camunda7IdGeneratorKeyTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.CibSevenIdGeneratorKeyTest
   - org.openrewrite.java.ChangeType:
@@ -1075,6 +1102,22 @@ recipeList:
       replace: cibseven-engine
       caseSensitive: true
       regex: true
+  # SPIN of CIB seven 3.0 uses Jackson 3. Jackson 3 knows java.time and Optional without
+  # modules, and its ObjectMapper cannot register one. The configurator which the tests show
+  # for an application's own java.time values only keeps dates in the form version 1 wrote
+  # ('[2027,3,4]'), which SPIN of CIB seven also writes today.
+  - org.openrewrite.text.FindAndReplace:
+      find: 'import com\.fasterxml\.jackson\.datatype\.jdk8\.Jdk8Module;\s*import com\.fasterxml\.jackson\.datatype\.jsr310\.JavaTimeModule;'
+      replace: 'import tools.jackson.databind.cfg.DateTimeFeature;'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/JavaTimeForSpin.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: 'dataFormat\s*\.getObjectMapper\(\)\s*\.registerModule\(new JavaTimeModule\(\)\)\s*\.registerModule\(new Jdk8Module\(\)\);'
+      replace: 'dataFormat.setObjectMapper(dataFormat.getObjectMapper().rebuild().enable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build());'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/JavaTimeForSpin.java'
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: io.vanillabp.cibseven.CibSevenVersion
