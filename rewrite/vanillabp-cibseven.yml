@@ -1102,6 +1102,22 @@ recipeList:
       replace: cibseven-engine
       caseSensitive: true
       regex: true
+  # SPIN of CIB seven 3.0 uses Jackson 3. Jackson 3 knows java.time and Optional without
+  # modules, and its ObjectMapper cannot register one. The configurator which the tests show
+  # for an application's own java.time values only keeps dates in the form version 1 wrote
+  # ('[2027,3,4]'), which SPIN of CIB seven also writes today.
+  - org.openrewrite.text.FindAndReplace:
+      find: 'import com\.fasterxml\.jackson\.datatype\.jdk8\.Jdk8Module;\s*import com\.fasterxml\.jackson\.datatype\.jsr310\.JavaTimeModule;'
+      replace: 'import tools.jackson.databind.cfg.DateTimeFeature;'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/JavaTimeForSpin.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: 'dataFormat\s*\.getObjectMapper\(\)\s*\.registerModule\(new JavaTimeModule\(\)\)\s*\.registerModule\(new Jdk8Module\(\)\);'
+      replace: 'dataFormat.setObjectMapper(dataFormat.getObjectMapper().rebuild().enable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build());'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/JavaTimeForSpin.java'
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: io.vanillabp.cibseven.CibSevenVersion
