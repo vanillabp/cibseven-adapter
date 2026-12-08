@@ -11,9 +11,9 @@ package io.vanillabp.cibseven.engine;
  *       boot. It takes engine values, e.g. <code>true</code>, <code>false</code>,
  *       <code>create-drop</code>. Default <code>true</code>.</li>
  *   <li><code>history-time-to-live</code> - the engine-wide default history time to
- *       live. Camunda 7.24 rejects the deployment of a process without one. Default
- *       <code>P180D</code>. A process may override it with
- *       <code>camunda:historyTimeToLive</code>.</li>
+ *       live. Camunda 7.24 rejects the deployment of a process without one. An ISO-8601
+ *       duration of whole days. Default <code>P180D</code>. A process may override it with
+ *       <code>camunda:historyTimeToLive</code>. See {@link CibSevenHistoryTimeToLive}.</li>
  *   <li><code>history-level</code> - how much history the engine writes. Default
  *       <code>full</code>, as in VanillaBP 1. See {@link CibSevenHistoryLevel}.</li>
  *   <li><code>id-generator</code> - how the engine makes its ids: <code>uuid</code> or
@@ -255,7 +255,8 @@ public class CibSevenEngineProperties {
   /**
    * The engine-wide default history time to live.
    *
-   * @param historyTimeToLive An ISO-8601 duration, e.g. <code>P180D</code>
+   * @param historyTimeToLive An ISO-8601 duration of whole days, e.g. <code>P180D</code>. Any
+   *          other value ends the start, see {@link CibSevenHistoryTimeToLive}
    */
   public void setHistoryTimeToLive(
       final String historyTimeToLive) {

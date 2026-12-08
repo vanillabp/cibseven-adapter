@@ -117,6 +117,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryLevel
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryLevel
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryTimeToLive
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryTimeToLive
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7IdGenerator
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenIdGenerator
   - org.openrewrite.java.ChangeType:
@@ -372,6 +375,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryLevelTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryLevelTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7HistoryTimeToLiveTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenHistoryTimeToLiveTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7IdGeneratorTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenIdGeneratorTest
   - org.openrewrite.java.ChangeType:
@@ -507,6 +513,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7HandlersOfTheOwnVersionIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenHandlersOfTheOwnVersionIT
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7JavaTimeInSpinJsonIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenJavaTimeInSpinJsonIT
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7JobExecutorLifecycleIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenJobExecutorLifecycleIT
   - org.openrewrite.java.ChangeType:
@@ -545,6 +554,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7OptimisticLockingCollisionIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenOptimisticLockingCollisionIT
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7OwnJavaTimeVariablesInSpinIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenOwnJavaTimeVariablesInSpinIT
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7ParamTypesIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenParamTypesIT
@@ -651,8 +663,17 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7ForkOnTheSameTablesTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenForkOnTheSameTablesTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7HistoryTimeToLivePartOfADayTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenHistoryTimeToLivePartOfADayTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7HistoryTimeToLiveWithoutUnitTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenHistoryTimeToLiveWithoutUnitTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7IdGeneratorTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenIdGeneratorTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7JavaTimeInSpinTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenJavaTimeInSpinTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7JobExecutorDefaultsTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenJobExecutorDefaultsTest
@@ -692,6 +713,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7OnlyANamedDataSourceTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenOnlyANamedDataSourceTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7OwnJavaTimeVariablesInSpinTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenOwnJavaTimeVariablesInSpinTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7PluginAllowedToChangeAnAdapterSettingTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenPluginAllowedToChangeAnAdapterSettingTest
@@ -941,6 +965,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.Camunda7EngineHolderTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.CibSevenEngineHolderTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.Camunda7HistoryTimeToLiveTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.CibSevenHistoryTimeToLiveTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.Camunda7IdGeneratorKeyTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.springboot.it.CibSevenIdGeneratorKeyTest
