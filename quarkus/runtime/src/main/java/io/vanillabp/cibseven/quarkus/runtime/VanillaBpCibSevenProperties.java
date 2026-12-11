@@ -1,5 +1,6 @@
 package io.vanillabp.cibseven.quarkus.runtime;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -272,7 +273,7 @@ public interface VanillaBpCibSevenProperties {
   interface CibSevenEnginePluginKeys {
 
     /**
-     * The plugin's class, e.g. <code>org.camunda.xstream.ProcessEnginePlugin</code>.
+     * The plugin's class, e.g. <code>org.cibseven.spin.plugin.impl.SpinProcessEnginePlugin</code>.
      *
      * @return The class name, empty where the section names none
      */
@@ -405,8 +406,7 @@ public interface VanillaBpCibSevenProperties {
 
     /**
      * OPTIONAL serialization format for a shared value which has no variable type in the
-     * engine, e.g. <code>application/json</code> (the SPIN JSON dataformat) or
-     * <code>application/xstream</code> (camunda-xstream). It is applied to the engine's
+     * engine, e.g. <code>application/json</code> (the SPIN JSON dataformat). It is applied to the engine's
      * <code>defaultSerializationFormat</code> and to the variables VanillaBP writes. A
      * workflow module or a workflow may override it (see
      * {@link VanillaBpCibSevenProperties#workflowModules()}). The matching dataformat is a
@@ -492,6 +492,58 @@ public interface VanillaBpCibSevenProperties {
      * @return The configured answer, empty for <code>false</code>
      */
     Optional<Boolean> allowPluginsToChangeAdapterSettings();
+
+    /**
+     * OPTIONAL: whether the engine runs the tables of CIB seven's modeler. The default is
+     * <code>false</code>. See {@code CibSevenModeler}.
+     *
+     * @return The configured answer, empty for <code>false</code>
+     */
+    Optional<Boolean> modelerEnabled();
+
+    /**
+     * OPTIONAL: what the engine does when an expression breaks the deny list or a model uses
+     * what the allow list does not name: <code>off</code>, <code>report</code> or
+     * <code>enforce</code>. The default is <code>enforce</code>. See
+     * {@code CibSevenExpressionHardening}.
+     *
+     * @return The configured mode, empty for <code>enforce</code>
+     */
+    Optional<String> expressionHardeningMode();
+
+    /**
+     * OPTIONAL: the task types and script languages the engine may run. The default is
+     * <code>[external]</code>. An empty value counts as no value on Quarkus, so write
+     * <code>none</code> to allow nothing. See {@code CibSevenExpressionHardening}.
+     *
+     * @return The configured names, empty for <code>[external]</code>
+     */
+    Optional<List<String>> executionAllowList();
+
+    /**
+     * OPTIONAL: entries added to the deny list of expressions, which starts with the engine's
+     * defaults and the adapter's own entries. An entry <code>-name</code> removes a default.
+     * See {@code CibSevenExpressionHardening}.
+     *
+     * @return The configured entries, empty for the defaults alone
+     */
+    Optional<List<String>> deniedExpressionAccess();
+
+    /**
+     * OPTIONAL: whether an expression in a task query or a filter may only be one of
+     * {@link #allowedFilterExpressions()}. The default is <code>true</code>.
+     *
+     * @return The configured answer, empty for <code>true</code>
+     */
+    Optional<Boolean> filterExpressionWhitelistEnabled();
+
+    /**
+     * OPTIONAL: the expressions a task query or a filter may use. The default is none, so a
+     * query may only hold plain values. See {@code CibSevenExpressionHardening}.
+     *
+     * @return The configured expressions, empty for none
+     */
+    Optional<List<String>> allowedFilterExpressions();
 
     /**
      * OPTIONAL: the thread pool of the job executor, and how it fetches, locks and orders jobs.
