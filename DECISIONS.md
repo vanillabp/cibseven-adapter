@@ -7,7 +7,7 @@ its entry. The entry is marked as superseded and names the entry which replaced 
 Most of the code here is made from the Camunda 7 adapter (decision 2). That code cites the decisions
 of the Camunda 7 adapter, and it says so: `see decision 7 in the Camunda 7 adapter's DECISIONS.md`.
 Code written for this repository cites the entries below, in the usual form
-`see decision 2 in the repository's DECISIONS.md`. `bin/check-decision-citations.sh` reads only the
+`see decision 2 in the repository's DECISIONS.md`. `check-decision-citations.sh` reads only the
 second form, so it checks the entries of this file and nothing else.
 
 The links below point into this repository's [`README.md`](./README.md). The README has the details
