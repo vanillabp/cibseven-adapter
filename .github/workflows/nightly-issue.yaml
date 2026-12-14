@@ -37,6 +37,8 @@ jobs:
       contents: read
       # the jobs, the logs and the artifacts of the run which triggered this one
       actions: read
+      # the annotations of a failed job, which is where a lost runner is reported
+      checks: read
       issues: write
     steps:
       - name: Open, comment on or leave alone the issue of the nightly
@@ -44,6 +46,7 @@ jobs:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
           GH_REPO: "${{ github.repository }}"
           RUN_ID: "${{ github.event.workflow_run.id }}"
+          RUN_ATTEMPT: "${{ github.event.workflow_run.run_attempt }}"
           RUN_URL: "${{ github.event.workflow_run.html_url }}"
           RUN_CONCLUSION: "${{ github.event.workflow_run.conclusion }}"
           WORKFLOW_NAME: "${{ github.event.workflow_run.name }}"
@@ -80,6 +83,55 @@ jobs:
               exit 0 ;;
           esac
 
+          # Many red nights are not caused by the code: Maven Central answers 429 and blocks
+          # the runner for about half an hour, GitHub answers 502 or 503, or a runner is
+          # lost. The operations of VanillaBP rerun such a run once, and the rerun is almost
+          # always green. So the first attempt of a run which failed that way opens no
+          # issue, and only a rerun which fails as well does. The patterns are the ones the
+          # rerun uses, in bin/rerun-infra-failures.sh of vanillabp/ops, so that both sort
+          # a failure the same way. Like the rerun, they read the annotations and the last
+          # 300 lines of the log of every failed job.
+          classify_infra() {
+            if grep -qaiE 'Too Many Requests|(status|code|HTTP|error)[^0-9]{0,12}429' "$1"; then
+              echo 429
+            elif grep -qaiE 'Bad Gateway|Service Unavailable|(status|code|HTTP|error)[^0-9]{0,12}50[23]' "$1"; then
+              echo 5xx
+            elif grep -qaiE 'runner has received a shutdown signal|lost communication with the server' "$1"; then
+              echo runner
+            fi
+          }
+          infra=""
+          if [ "$state" = "red" ]; then
+            failure_text=$(mktemp)
+            # A job log with colours holds terminal escape sequences, and a newer gh refuses
+            # to print those unless it is told to. An older gh does not know the flag.
+            log_flags=()
+            if gh api --help | grep -- --allow-escape-sequences >/dev/null; then
+              log_flags=(--allow-escape-sequences)
+            fi
+            for job in $(gh api --paginate \
+                "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" \
+                --jq '.jobs[] | select(.conclusion == "failure") | .id' 2>/dev/null || true); do
+              # A lost runner often leaves no log at all, only an annotation.
+              gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' \
+                >> "$failure_text" 2>/dev/null || true
+              { gh api "${log_flags[@]}" "repos/$GH_REPO/actions/jobs/$job/logs" 2>/dev/null \
+                | tail -n 300; } >> "$failure_text" || true
+            done
+            infra=$(classify_infra "$failure_text")
+          fi
+          case "$infra" in
+            429) cause="a server, usually Maven Central, answered 429 Too Many Requests" ;;
+            5xx) cause="GitHub answered 502 Bad Gateway or 503 Service Unavailable" ;;
+            runner) cause="the runner was lost" ;;
+          esac
+          if [ -n "$infra" ] && [ "$RUN_ATTEMPT" = "1" ]; then
+            line="No issue for this run: it failed because ${cause}. A rerun follows, and only a rerun which fails as well opens an issue."
+            echo "$line"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           # The label is how an open issue is found again, so it has to exist before the
           # first issue carries it. Creating a label which is already there is an error and
           # not a no-op, and that error is the normal case here.
@@ -105,14 +157,18 @@ jobs:
           snapshot=${snapshot:-$work/snapshot/none.md}
 
           if [ "$state" = "green" ]; then
-            # Only worth saying where an issue is open and the last thing written into it
-            # was red, otherwise every quiet night would add a comment.
+            # Only worth saying where an issue is open and the last state written into it
+            # was red, otherwise every quiet night would add a comment. The state is read
+            # from the last text which carries a marker: a person who comments after a red
+            # night writes none, and that comment must not hide the red one before it.
             if [ -z "$number" ]; then
               echo "The night was green and no issue is open. Nothing to report."
               exit 0
             fi
             last=$(gh issue view "$number" --json body,comments \
-              | jq -r '[.body] + [.comments[].body] | last' \
+              | jq -r --arg marker "${label}-state: " \
+                '[.body] + [.comments[].body]
+                 | map(select(. != null and contains($marker))) | last // empty' \
               | sed -n "s/.*${label}-state: \([a-z]*\).*/\1/p" \
               | tail -1) || true
             if [ "${last:-}" != "red" ]; then
@@ -171,7 +227,13 @@ jobs:
           fi
 
           {
-            echo "The nightly build against ${against} failed."
+            if [ -n "$infra" ]; then
+              echo "The nightly build against ${against} failed because ${cause}, which is"
+              echo "a failure of the infrastructure and not of the code. This was attempt"
+              echo "${RUN_ATTEMPT} of the run, so the rerun failed as well."
+            else
+              echo "The nightly build against ${against} failed."
+            fi
             echo
             echo "- run: $RUN_URL"
             echo "- commit: $SERVER_URL/$GH_REPO/commit/$HEAD_SHA"
