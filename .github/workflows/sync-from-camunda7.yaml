@@ -49,15 +49,24 @@ jobs:
       pull-requests: write
       packages: read
     steps:
+      # A pull request which the workflow token opens starts no workflow, so it would get no
+      # checks. A token of the GitHub App vanillabp-ops avoids that, and the pull request comes
+      # from the app, not from a person. It needs the Actions variable OPS_APP_CLIENT_ID and
+      # the secret OPS_APP_PRIVATE_KEY. Without them the secret SYNC_TOKEN is used, and without
+      # that the workflow token, and then a maintainer starts the checks by hand.
+      - name: Get a token of the app vanillabp-ops
+        id: app
+        if: "${{ vars.OPS_APP_CLIENT_ID != '' }}"
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: "${{ vars.OPS_APP_CLIENT_ID }}"
+          private-key: "${{ secrets.OPS_APP_PRIVATE_KEY }}"
       # the whole history, so the script finds the branch 'generated' and the merge into main
       # finds the common ancestor
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # A pull request which the workflow token opens starts no workflow, so it would get no
-          # checks. A token of a person, in the secret SYNC_TOKEN, avoids that. Without the
-          # secret the workflow token is used, and a maintainer starts the checks by hand.
-          token: "${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}"
+          token: "${{ steps.app.outputs.token || secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}"
       - uses: actions/setup-java@v6
         with:
           java-version: 25
@@ -123,7 +132,7 @@ jobs:
       - name: Open the pull request
         if: "${{ steps.sync.outputs.changed == 'true' }}"
         env:
-          GH_TOKEN: "${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}"
+          GH_TOKEN: "${{ steps.app.outputs.token || secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}"
           C7_SHA: "${{ steps.sync.outputs.c7-sha }}"
           BRANCH: "${{ steps.sync.outputs.branch }}"
           CONFLICTS: "${{ steps.merge.outputs.conflicts }}"
