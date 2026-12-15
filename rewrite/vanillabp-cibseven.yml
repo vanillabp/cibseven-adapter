@@ -1179,9 +1179,11 @@ recipeList:
   # it is: 'Camunda 7.24' is a fact about Camunda. So does what is said about the forks of
   # Camunda 7 and its family, and the name of the log a decision is cited from, which the last
   # recipe of this file writes. Without that exception a second run would turn it into
-  # 'CIB seven adapter's'.
+  # 'CIB seven adapter's'. 'a fork of Camunda 7' stays also where a comment breaks the line
+  # after 'fork of', with '*', '//' or '#' at the start of the next line: CIB seven is such a
+  # fork, and 'a fork of CIB seven' would say something else.
   - org.openrewrite.text.FindAndReplace:
-      find: '(?<!fork of |forks of )Camunda 7(?!\.\d|\d| forks?\b| family\b|\s+(?:\*|//|#)?\s*adapter''s\s+(?:\*|//|#)?\s*(?:\{@code )?DECISIONS)'
+      find: '(?<!forks? of(?:\s{1,40}(?:\*|//|#))?\s{1,40})Camunda 7(?!\.\d|\d| forks?\b| family\b|\s+(?:\*|//|#)?\s*adapter''s\s+(?:\*|//|#)?\s*(?:\{@code )?DECISIONS)'
       replace: CIB seven
       caseSensitive: true
       regex: true
