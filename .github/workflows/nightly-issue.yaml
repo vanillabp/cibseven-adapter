@@ -13,6 +13,15 @@ name: Nightly issue
 # again tomorrow comments on the issue it already has. The label and a title which never
 # changes are what make that issue findable again.
 #
+# A red push to main gets an issue as well, from main-build-issue.yaml. The push build and the
+# night against the platform snapshot build the same thing, so a red push and a red night of
+# that kind on the same day are one break, and they share one issue: when no issue of that
+# night is open, a red night comments on the issue of a push whose newest red report is less
+# than 24 hours old. main-build-issue.yaml says why 24 hours and not the date. The night
+# against the next CIB seven never joins a push issue, because no push builds against that
+# version. Every text says which trigger wrote it, the night or a push, because that tells the
+# reader what to do.
+#
 # This is a workflow of its own and not a step of the nightly, for two reasons. Writing an
 # issue needs 'issues: write', which the build itself has no use for. And a night which is
 # green again has to be reported by a run which succeeded, which no step of a failed run
@@ -145,6 +154,48 @@ jobs:
             --json number,title \
             | jq -r --arg t "$title" 'map(select(.title == $t)) | .[0].number // empty')
 
+          # The last state this night wrote into an issue. It is read from the last text
+          # which carries the marker of this night: a person who comments after a red night
+          # writes none, and neither does a red push. Neither must hide the red night before.
+          last_state() {
+            gh issue view "$1" --json body,comments \
+              | jq -r --arg marker "${label}-state: " \
+                '[.body] + [.comments[].body]
+                 | map(select(. != null and contains($marker))) | last // empty' \
+              | sed -n "s/.*${label}-state: \([a-z]*\).*/\1/p" \
+              | tail -1
+          }
+
+          # The open issues of a red build of main after a push, which main-build-issue.yaml
+          # opens, lowest first. Only the night against the platform snapshot shares an issue
+          # with a push.
+          push_issues() {
+            if [ "$label" = nightly-platform-snapshot ]; then
+              gh issue list --state open --label main-build --limit 100 --json number \
+                | jq -r '.[].number' | sort -n
+            fi
+          }
+
+          # The issue of a red push of the same day: the lowest one whose newest red report
+          # is less than 24 hours old. A red night goes there rather than into an issue of
+          # its own, because a merge in the evening and the night after it are one break
+          # on two dates. main-build-issue.yaml follows the same rule.
+          same_day_push_issue() {
+            local since newest_red
+            since=$(date -u -d '-24 hours' +%FT%TZ)
+            for n in $(push_issues); do
+              newest_red=$(gh issue view "$n" --json body,createdAt,comments \
+                | jq -r --arg re "(${label}|main-build)-state: red" \
+                  '[{body, createdAt}] + [.comments[] | {body, createdAt}]
+                   | map(select(.body | test($re)))
+                   | last | .createdAt // empty')
+              if [ -n "$newest_red" ] && [[ "$newest_red" > "$since" ]]; then
+                echo "$n"
+                return
+              fi
+            done
+          }
+
           # What the run built against, written down by the nightly itself. Without it the
           # reader of the issue cannot tell a platform break from a break of this
           # repository, because both are red here and both say '2.0.0-SNAPSHOT'.
@@ -157,28 +208,29 @@ jobs:
           snapshot=${snapshot:-$work/snapshot/none.md}
 
           if [ "$state" = "green" ]; then
-            # Only worth saying where an issue is open and the last state written into it
-            # was red, otherwise every quiet night would add a comment. The state is read
-            # from the last text which carries a marker: a person who comments after a red
-            # night writes none, and that comment must not hide the red one before it.
-            if [ -z "$number" ]; then
-              echo "The night was green and no issue is open. Nothing to report."
-              exit 0
+            # Only worth saying where an issue is open and the last state this night wrote
+            # into it was red, otherwise every quiet night would add a comment. That can be
+            # the issue of a red push as well, which a red night of the same day went into.
+            if [ -n "$number" ] && [ "$(last_state "$number" || true)" != red ]; then
+              number=""
             fi
-            last=$(gh issue view "$number" --json body,comments \
-              | jq -r --arg marker "${label}-state: " \
-                '[.body] + [.comments[].body]
-                 | map(select(. != null and contains($marker))) | last // empty' \
-              | sed -n "s/.*${label}-state: \([a-z]*\).*/\1/p" \
-              | tail -1) || true
-            if [ "${last:-}" != "red" ]; then
-              echo "The night was green and issue ${number} was last told the same."
+            if [ -z "$number" ]; then
+              for n in $(push_issues); do
+                if [ "$(last_state "$n" || true)" = red ]; then
+                  number=$n
+                  break
+                fi
+              done
+            fi
+            if [ -z "$number" ]; then
+              echo "The night was green and no open issue was last told it was red."
               exit 0
             fi
             {
               echo "The nightly build was green again."
               echo
               echo "- run: $RUN_URL"
+              echo "- trigger: the night, not a push to main"
               echo "- commit: $SERVER_URL/$GH_REPO/commit/$HEAD_SHA"
               if [ -s "$snapshot" ]; then
                 echo
@@ -236,6 +288,7 @@ jobs:
             fi
             echo
             echo "- run: $RUN_URL"
+            echo "- trigger: the night, not a push to main"
             echo "- commit: $SERVER_URL/$GH_REPO/commit/$HEAD_SHA"
             echo
             if [ -s "$snapshot" ]; then
@@ -267,6 +320,11 @@ jobs:
             echo
             echo "<!-- ${label}-state: red -->"
           } > "$work/body.md"
+
+          # No open issue of this night: a red push of the same day may have one.
+          if [ -z "$number" ]; then
+            number=$(same_day_push_issue)
+          fi
 
           if [ -n "$number" ]; then
             gh issue comment "$number" --body-file "$work/body.md"
