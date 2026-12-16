@@ -68,6 +68,19 @@ surfaces:
       - org.cibseven.bpm.springboot:cibseven-bpm-spring-boot-starter
     # CIB seven kept the prefix of Camunda 7
     prefix: camunda.bpm.
+  # The properties of CIB seven's starter for the classic Cockpit, Tasklist and Admin. Since CIB
+  # seven 3.0 they are a starter of their own, and the module spring-boot-webapps-legacy brings
+  # it. That starter has no Spring configuration metadata, so the script reads the class Spring
+  # binds the keys to, and the classes nested in it.
+  - id: legacy-starter
+    title: Spring Boot starter property of the classic web applications
+    read: configuration-properties
+    since: 3.0.0
+    artifacts:
+      - org.cibseven.bpm.springboot:cibseven-bpm-spring-boot-starter-webapp-legacy
+    classes:
+      - org.cibseven.bpm.spring.boot.starter.property.LegacyWebappProperty
+    prefix: camunda.bpm.webapp.
 settings:
   engine:
     supported:
@@ -605,40 +618,7 @@ settings:
         key: vanillabp.adapters.<id>.webapps.admin-user.email (module spring-boot-webapps)
       - names:
           - camunda.bpm.webapp.application-path
-          - camunda.bpm.webapp.auth.cache.time-to-live
-          - camunda.bpm.webapp.auth.cache.ttl-enabled
-          - camunda.bpm.webapp.csrf.cookie-name
-          - camunda.bpm.webapp.csrf.deny-status
-          - camunda.bpm.webapp.csrf.enable-same-site-cookie
-          - camunda.bpm.webapp.csrf.enable-secure-cookie
-          - camunda.bpm.webapp.csrf.entry-points
-          - camunda.bpm.webapp.csrf.init-params
-          - camunda.bpm.webapp.csrf.random-class
-          - camunda.bpm.webapp.csrf.same-site-cookie-option
-          - camunda.bpm.webapp.csrf.same-site-cookie-value
-          - camunda.bpm.webapp.csrf.target-origin
-          - camunda.bpm.webapp.header-security.content-security-policy-disabled
-          - camunda.bpm.webapp.header-security.content-security-policy-value
-          - camunda.bpm.webapp.header-security.content-type-options-disabled
-          - camunda.bpm.webapp.header-security.content-type-options-value
-          - camunda.bpm.webapp.header-security.hsts-disabled
-          - camunda.bpm.webapp.header-security.hsts-include-subdomains-disabled
-          - camunda.bpm.webapp.header-security.hsts-max-age
-          - camunda.bpm.webapp.header-security.hsts-value
-          - camunda.bpm.webapp.header-security.init-params
-          - camunda.bpm.webapp.header-security.xss-protection-disabled
-          - camunda.bpm.webapp.header-security.xss-protection-option
-          - camunda.bpm.webapp.header-security.xss-protection-value
           - camunda.bpm.webapp.index-redirect-enabled
-          - camunda.bpm.webapp.legacy-application-path
-          - camunda.bpm.webapp.legacy-webjar-classpath
-          - camunda.bpm.webapp.security-config-file
-          - camunda.bpm.webapp.session-cookie.cookie-name
-          - camunda.bpm.webapp.session-cookie.enable-same-site-cookie
-          - camunda.bpm.webapp.session-cookie.enable-secure-cookie
-          - camunda.bpm.webapp.session-cookie.init-params
-          - camunda.bpm.webapp.session-cookie.same-site-cookie-option
-          - camunda.bpm.webapp.session-cookie.same-site-cookie-value
           - camunda.bpm.webapp.webjar-classpath
         key: >-
           camunda.bpm.webapp.*, the key itself. The module spring-boot-webapps binds the properties of
@@ -745,3 +725,43 @@ settings:
           engine. An application which needs another value sets it with a ProcessEnginePlugin: as a
           bean on Spring Boot, or as a class under 'vanillabp.adapters.<id>.engine-plugins' on both
           platforms.
+  legacy-starter:
+    supported:
+      - names:
+          - camunda.bpm.webapp.auth.cache.time-to-live
+          - camunda.bpm.webapp.auth.cache.ttl-enabled
+          - camunda.bpm.webapp.csrf.cookie-name
+          - camunda.bpm.webapp.csrf.deny-status
+          - camunda.bpm.webapp.csrf.enable-same-site-cookie
+          - camunda.bpm.webapp.csrf.enable-secure-cookie
+          - camunda.bpm.webapp.csrf.entry-points
+          - camunda.bpm.webapp.csrf.init-params
+          - camunda.bpm.webapp.csrf.random-class
+          - camunda.bpm.webapp.csrf.same-site-cookie-option
+          - camunda.bpm.webapp.csrf.same-site-cookie-value
+          - camunda.bpm.webapp.csrf.target-origin
+          - camunda.bpm.webapp.header-security.content-security-policy-disabled
+          - camunda.bpm.webapp.header-security.content-security-policy-value
+          - camunda.bpm.webapp.header-security.content-type-options-disabled
+          - camunda.bpm.webapp.header-security.content-type-options-value
+          - camunda.bpm.webapp.header-security.hsts-disabled
+          - camunda.bpm.webapp.header-security.hsts-include-subdomains-disabled
+          - camunda.bpm.webapp.header-security.hsts-max-age
+          - camunda.bpm.webapp.header-security.hsts-value
+          - camunda.bpm.webapp.header-security.init-params
+          - camunda.bpm.webapp.header-security.xss-protection-disabled
+          - camunda.bpm.webapp.header-security.xss-protection-option
+          - camunda.bpm.webapp.header-security.xss-protection-value
+          - camunda.bpm.webapp.legacy-application-path
+          - camunda.bpm.webapp.legacy-webjar-classpath
+          - camunda.bpm.webapp.security-config-file
+          - camunda.bpm.webapp.session-cookie.cookie-name
+          - camunda.bpm.webapp.session-cookie.enable-same-site-cookie
+          - camunda.bpm.webapp.session-cookie.enable-secure-cookie
+          - camunda.bpm.webapp.session-cookie.init-params
+          - camunda.bpm.webapp.session-cookie.same-site-cookie-option
+          - camunda.bpm.webapp.session-cookie.same-site-cookie-value
+        key: >-
+          camunda.bpm.webapp.*, the key itself, with the module spring-boot-webapps-legacy. That module
+          brings this starter, and its auto-configuration of the classic web applications reads these
+          keys as they are. Spring Boot only.

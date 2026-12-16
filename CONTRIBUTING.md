@@ -253,6 +253,12 @@ from a branch. A red check is a finding about your change. When the build fails,
 uploads the log as a test report. Read it and fix what it says. Do not push again just to see
 whether the error goes away.
 
+After the merge, the same workflow builds `main` again. When that build is red,
+`main-build-issue.yaml` opens an issue with the label `main-build`, the link to the run and the
+commit. A red night against the platform snapshot within 24 hours goes into the same issue, and
+so does every further red push while it is open. A green run comments on it. vanillabp/ops closes
+the issue once the newest run which it links to is green.
+
 If this is your first pull request in the repository, a maintainer approves the first run of the
 workflows. A pull request from a fork builds and tests like any other. It cannot publish
 anything, because GitHub gives it no secrets of this repository. [What the build of a pull request can
