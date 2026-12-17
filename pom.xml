@@ -259,17 +259,22 @@
               <ignoredUsedUndeclaredDependency>org.cibseven.bpm.model:*</ignoredUsedUndeclaredDependency>
               <ignoredUsedUndeclaredDependency>org.cibseven.bpm.juel:*</ignoredUsedUndeclaredDependency>
               <ignoredUsedUndeclaredDependency>org.cibseven.bpm.dmn:*</ignoredUsedUndeclaredDependency>
-              <ignoredUsedUndeclaredDependency>org.camunda.commons:*</ignoredUsedUndeclaredDependency>
-              <ignoredUsedUndeclaredDependency>org.cibseven.spin:camunda-spin-core</ignoredUsedUndeclaredDependency>
-              <ignoredUsedUndeclaredDependency>org.cibseven.bpm:camunda-external-task-client</ignoredUsedUndeclaredDependency>
-              <ignoredUsedUndeclaredDependency>org.cibseven.bpm.springboot:camunda-bpm-spring-boot-starter</ignoredUsedUndeclaredDependency>
+              <ignoredUsedUndeclaredDependency>org.cibseven.commons:*</ignoredUsedUndeclaredDependency>
+              <ignoredUsedUndeclaredDependency>org.cibseven.spin:cibseven-spin-core</ignoredUsedUndeclaredDependency>
+              <ignoredUsedUndeclaredDependency>org.cibseven.bpm:cibseven-external-task-client</ignoredUsedUndeclaredDependency>
+              <ignoredUsedUndeclaredDependency>org.cibseven.bpm.springboot:cibseven-bpm-spring-boot-starter</ignoredUsedUndeclaredDependency>
+              <!-- Camunda brings its own copy of the expression language API in the release jars
+                   above ('juel'). CIB seven 3.0 dropped that copy and depends on this API
+                   instead, at the version the engine needs, so the API takes the copy's place
+                   here. -->
+              <ignoredUsedUndeclaredDependency>jakarta.el:jakarta.el-api</ignoredUsedUndeclaredDependency>
             </ignoredUsedUndeclaredDependencies>
           </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.7.0</version>
           <configuration>
             <!-- '@{jacoco.agent}' is resolved lazily per module (late property binding),
                  forwarding coverage also into forked JVMs -->
@@ -279,7 +284,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.7.0</version>
           <configuration>
             <argLine>@{jacoco.agent}</argLine>
           </configuration>

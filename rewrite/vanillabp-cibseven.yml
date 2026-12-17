@@ -1064,6 +1064,12 @@ recipeList:
       find: org.camunda.spin
       replace: org.cibseven.spin
       caseSensitive: true
+  # CIB seven also moved the commons, for instance 'org.camunda.commons:*' in the list of jars
+  # the root POM tells 'dependency:analyze' to ignore.
+  - org.openrewrite.text.FindAndReplace:
+      find: org.camunda.commons
+      replace: org.cibseven.commons
+      caseSensitive: true
   # The same as paths, for instance the schema scripts under 'org/camunda/bpm/engine/db'.
   - org.openrewrite.text.FindAndReplace:
       find: org/camunda/bpm
@@ -1091,6 +1097,42 @@ recipeList:
       find: camunda-engine-plugin-spin
       replace: cibseven-engine-plugin-spin
       caseSensitive: true
+  # The jars which the root POM tells 'dependency:analyze' to ignore, and the comments which
+  # name the starter. A longer name such as 'camunda-bpm-spring-boot-starter-webapp' has a
+  # rule of its own above.
+  - org.openrewrite.text.FindAndReplace:
+      find: '\bcamunda-spin-core\b'
+      replace: cibseven-spin-core
+      caseSensitive: true
+      regex: true
+  - org.openrewrite.text.FindAndReplace:
+      find: '\bcamunda-external-task-client\b'
+      replace: cibseven-external-task-client
+      caseSensitive: true
+      regex: true
+  # Only in the root POM and in the web applications module, whose starter does bring CIB seven's
+  # starter along. The Spring Boot module says why it does not use Camunda's starter: it is built
+  # for Spring Boot 3.5. CIB seven's starter is built for Spring Boot 4, so that sentence must keep
+  # naming Camunda's.
+  - org.openrewrite.text.FindAndReplace:
+      find: '\bcamunda-bpm-spring-boot-starter(?![-\w])'
+      replace: cibseven-bpm-spring-boot-starter
+      caseSensitive: true
+      regex: true
+      filePattern: 'pom.xml;spring-boot-webapps/pom.xml'
+  # The same list also ignores the API of the expression language. The text written here is the
+  # same as on main, so a sync and main change these lines alike.
+  - org.openrewrite.text.FindAndReplace:
+      find: '<ignoredUsedUndeclaredDependency>org.cibseven.bpm.springboot:cibseven-bpm-spring-boot-starter</ignoredUsedUndeclaredDependency>'
+      replace: |-
+        <ignoredUsedUndeclaredDependency>org.cibseven.bpm.springboot:cibseven-bpm-spring-boot-starter</ignoredUsedUndeclaredDependency>
+                      <!-- Camunda brings its own copy of the expression language API in the release jars
+                           above ('juel'). CIB seven 3.0 dropped that copy and depends on this API
+                           instead, at the version the engine needs, so the API takes the copy's place
+                           here. -->
+                      <ignoredUsedUndeclaredDependency>jakarta.el:jakarta.el-api</ignoredUsedUndeclaredDependency>
+      caseSensitive: true
+      filePattern: 'pom.xml'
   - org.openrewrite.text.FindAndReplace:
       find: camunda-spin-dataformat-json-jackson
       replace: cibseven-spin-dataformat-json-jackson
