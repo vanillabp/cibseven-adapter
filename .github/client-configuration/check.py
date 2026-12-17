@@ -28,7 +28,8 @@ Commands:
              --head-pom) or are given (--old, --new). Without --create-issues it only prints
              the issues it would open.
   self-test  runs the comparison of the 'self-test' block of the inventory and fails unless it
-             finds the settings that block names.
+             finds the settings that block names. Where the block has 'read-settings', it also
+             reads those surfaces in one version each and fails when a named setting is missing.
   list       prints the settings of one version, to write or extend the inventory.
 
 It needs Python 3.10 or newer, PyYAML, Maven Central, and for issues the GitHub CLI 'gh'.
@@ -967,6 +968,20 @@ def run_self_test(args: argparse.Namespace) -> int:
             print(f"new in {new}: {change.surface['id']} {change.setting.name}")
     if missing:
         raise ToolError(f"Comparing {old} with {new} must find these new settings, and did not: {missing}")
+    # A comparison only sees what is new. A reader which misses a key in both versions passes it,
+    # and the key then shows up only as a warning about the inventory. So the keys of a surface
+    # are also counted against a list, in a version which does not change any more.
+    surfaces = {surface["id"]: surface for surface in inventory.surfaces}
+    for surface_id, expected in (test.get("read-settings") or {}).items():
+        if surface_id not in surfaces:
+            raise ToolError(f"The self test reads the surface '{surface_id}', but there is no such surface.")
+        version, names = str(expected["version"]), expected["names"]
+        read = read_surface(surfaces[surface_id], version).keys()
+        missed = [name for name in names if name not in read]
+        if missed:
+            raise ToolError(f"Reading '{surface_id}' of {version} must find {len(names)} settings,"
+                            f" and missed {len(missed)} of them: {missed}")
+        print(f"read in {version}: {surface_id}, {len(read)} settings, each of the {len(names)} expected")
     print(f"Self test passed: {old} → {new} finds every setting the inventory expects.")
     return 0
 
