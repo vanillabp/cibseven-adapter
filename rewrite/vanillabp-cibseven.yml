@@ -1110,11 +1110,16 @@ recipeList:
       replace: cibseven-external-task-client
       caseSensitive: true
       regex: true
+  # Only in the root POM and in the web applications module, whose starter does bring CIB seven's
+  # starter along. The Spring Boot module says why it does not use Camunda's starter: it is built
+  # for Spring Boot 3.5. CIB seven's starter is built for Spring Boot 4, so that sentence must keep
+  # naming Camunda's.
   - org.openrewrite.text.FindAndReplace:
       find: '\bcamunda-bpm-spring-boot-starter(?![-\w])'
       replace: cibseven-bpm-spring-boot-starter
       caseSensitive: true
       regex: true
+      filePattern: 'pom.xml;spring-boot-webapps/pom.xml'
   # The same list also ignores the API of the expression language. The text written here is the
   # same as on main, so a sync and main change these lines alike.
   - org.openrewrite.text.FindAndReplace:
