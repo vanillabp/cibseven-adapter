@@ -72,6 +72,15 @@
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-api</artifactId>
     </dependency>
+    <!--
+      Only this fork declares Lombok here: its own test aggregate WebappsTaskAggregate uses it,
+      while the module of the Camunda 7 adapter does not.
+    -->
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <scope>provided</scope>
+    </dependency>
 
     <dependency>
       <groupId>io.vanillabp</groupId>
