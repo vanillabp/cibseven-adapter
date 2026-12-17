@@ -194,6 +194,19 @@
   <build>
     <plugins>
       <plugin>
+        <!-- The JSON data format of Spin in CIB seven 3.0 is built on Jackson 3, and the test
+             which sets up that format for java.time uses its classes. Jackson 3 comes with
+             that data format, at the version the format is built for. The Quarkus BOM does not
+             manage Jackson 3, so declaring it would write a version of its own here. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <configuration>
+          <ignoredUsedUndeclaredDependencies combine.children="append">
+            <ignoredUsedUndeclaredDependency>tools.jackson.core:jackson-databind</ignoredUsedUndeclaredDependency>
+          </ignoredUsedUndeclaredDependencies>
+        </configuration>
+      </plugin>
+      <plugin>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <systemPropertyVariables>
