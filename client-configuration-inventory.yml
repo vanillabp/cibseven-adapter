@@ -42,6 +42,46 @@ self-test:
       - modelerEnabled
     starter:
       - camunda.bpm.cron.type
+  # Every key the script has to read out of a surface in one version. The comparison above cannot
+  # see a key which the reader misses in both versions, and the reader of 'legacy-starter' walks
+  # a class by hand: its setters, the classes nested in it and its maps.
+  read-settings:
+    legacy-starter:
+      version: 3.0.0
+      names:
+        - camunda.bpm.webapp.auth.cache.time-to-live
+        - camunda.bpm.webapp.auth.cache.ttl-enabled
+        - camunda.bpm.webapp.csrf.cookie-name
+        - camunda.bpm.webapp.csrf.deny-status
+        - camunda.bpm.webapp.csrf.enable-same-site-cookie
+        - camunda.bpm.webapp.csrf.enable-secure-cookie
+        - camunda.bpm.webapp.csrf.entry-points
+        - camunda.bpm.webapp.csrf.init-params
+        - camunda.bpm.webapp.csrf.random-class
+        - camunda.bpm.webapp.csrf.same-site-cookie-option
+        - camunda.bpm.webapp.csrf.same-site-cookie-value
+        - camunda.bpm.webapp.csrf.target-origin
+        - camunda.bpm.webapp.header-security.content-security-policy-disabled
+        - camunda.bpm.webapp.header-security.content-security-policy-value
+        - camunda.bpm.webapp.header-security.content-type-options-disabled
+        - camunda.bpm.webapp.header-security.content-type-options-value
+        - camunda.bpm.webapp.header-security.hsts-disabled
+        - camunda.bpm.webapp.header-security.hsts-include-subdomains-disabled
+        - camunda.bpm.webapp.header-security.hsts-max-age
+        - camunda.bpm.webapp.header-security.hsts-value
+        - camunda.bpm.webapp.header-security.init-params
+        - camunda.bpm.webapp.header-security.xss-protection-disabled
+        - camunda.bpm.webapp.header-security.xss-protection-option
+        - camunda.bpm.webapp.header-security.xss-protection-value
+        - camunda.bpm.webapp.legacy-application-path
+        - camunda.bpm.webapp.legacy-webjar-classpath
+        - camunda.bpm.webapp.security-config-file
+        - camunda.bpm.webapp.session-cookie.cookie-name
+        - camunda.bpm.webapp.session-cookie.enable-same-site-cookie
+        - camunda.bpm.webapp.session-cookie.enable-secure-cookie
+        - camunda.bpm.webapp.session-cookie.init-params
+        - camunda.bpm.webapp.session-cookie.same-site-cookie-option
+        - camunda.bpm.webapp.session-cookie.same-site-cookie-value
 # What the script reads.
 surfaces:
   # The public setters of the classes the adapter builds the engine from, on Spring Boot and on
