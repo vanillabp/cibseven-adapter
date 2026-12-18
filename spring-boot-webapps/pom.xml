@@ -37,7 +37,7 @@
     </dependency>
     <!--
       Camunda's webapp starter carries the web applications themselves. It also drags in
-      'camunda-bpm-spring-boot-starter', whose auto-configuration builds a process engine
+      'cibseven-bpm-spring-boot-starter', whose auto-configuration builds a process engine
       of its own - this module switches that off, see CibSevenWebappsEnvironmentPostProcessor.
     -->
     <dependency>
