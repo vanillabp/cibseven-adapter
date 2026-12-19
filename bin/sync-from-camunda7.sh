@@ -60,6 +60,11 @@ KEPT_BY_MAIN=(
   UPGRADE.md
   client-configuration-inventory.yml
   renovate.json
+  # The weekly load run of the Camunda 7 adapter measures that adapter against its own last
+  # release. Its workflow is under .github and stays there, so these files would arrive here
+  # half renamed and without anything that runs them.
+  bin/load-run.sh
+  load-test
 )
 
 # What a recipe run must not do. The build of a recipe run is not the build of the adapter:
