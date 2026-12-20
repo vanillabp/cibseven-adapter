@@ -106,7 +106,7 @@ public final class CibSevenEnginePlugins {
     if (!ProcessEnginePlugin.class.isAssignableFrom(pluginClass)) {
       throw new IllegalStateException(
           """
-              The class '%s' configured at 'vanillabp.adapters.%s.engine-plugins' is not a Camunda \
+              The class '%s' configured at 'vanillabp.adapters.%s.engine-plugins' is not a CIB seven \
               engine plugin! It has to implement %s."""
               .formatted(className, adapterId, ProcessEnginePlugin.class.getName()));
     }
@@ -136,7 +136,7 @@ public final class CibSevenEnginePlugins {
       throw new IllegalStateException(
           """
               A property of the engine plugin '%s' configured at \
-              'vanillabp.adapters.%s.engine-plugins' was rejected by Camunda: %s. The keys are the \
+              'vanillabp.adapters.%s.engine-plugins' was rejected by CIB seven: %s. The keys are the \
               plugin's own properties in kebab-case ('allowed-types' sets 'allowedTypes'), and the \
               plugin's documentation names them."""
               .formatted(className, adapterId, rejected.getMessage()), rejected);

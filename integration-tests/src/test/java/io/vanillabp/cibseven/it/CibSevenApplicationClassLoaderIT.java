@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.tools.ToolProvider;
 
 import org.cibseven.bpm.engine.ProcessEngine;
+import org.cibseven.bpm.engine.delegate.DelegateExecution;
 import org.cibseven.bpm.engine.delegate.JavaDelegate;
 import org.cibseven.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
 import org.cibseven.bpm.model.bpmn.Bpmn;
@@ -139,15 +140,19 @@ public class CibSevenApplicationClassLoaderIT {
             """
                 package hidden;
 
-                public class HiddenDelegate implements org.cibseven.bpm.engine.delegate.JavaDelegate {
+                public class HiddenDelegate implements %s {
 
                   @Override
-                  public void execute(org.cibseven.bpm.engine.delegate.DelegateExecution execution) {
+                  public void execute(%s execution) {
                     execution.setVariable("calledBy", getClass().getName());
                   }
 
                 }
-                """);
+                """
+                // the names come from the classes, so the source names the engine's own
+                // package in a fork of Camunda 7 as well. A rename of the sources does not
+                // look into this text
+                .formatted(JavaDelegate.class.getName(), DelegateExecution.class.getName()));
     final var engineJar = Path
         .of(JavaDelegate.class
             .getProtectionDomain()
