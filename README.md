@@ -452,11 +452,21 @@ classifier `scala-shaded`, so one copy on the classpath serves both. Camunda 7.2
 seven 3.0 brings 1.19.6, and Maven puts 1.19.6 on the classpath of the tests. Both engines pass with
 it. Check this again with each new CIB seven minor.
 
-**On Quarkus, both datasources have to be XA datasources** (`quarkus.datasource.<name>.jdbc.transactions: xa`).
-A task of the engine on the second datasource loads the workflow aggregate from the application's
-datasource in the same transaction. Without XA, Narayana refuses the second datasource: the task
-handler runs, but the job of the engine rolls back. A start through the outbox fails the same way.
-This comes from the Camunda 7 adapter and holds for it as well.
+**On Quarkus, at most one of the two datasources may be without XA.** An engine on a named
+datasource (`data-source-name`) shares its transactions with the application's datasource. Its job
+loads and saves the workflow aggregate there, and the outbox and the delivery log write there.
+Narayana, the transaction manager, takes in only one datasource without XA per transaction. If
+neither side uses XA, the task handler runs, but then the engine's job rolls back with
+`Exception in association of connection to existing transaction`. A start through the outbox fails
+the same way. So make the engine's datasource an XA datasource
+(`quarkus.datasource.<name>.jdbc.transactions: xa`). Making the application's datasource an XA
+datasource works as well. The JDBC driver has to support XA. If neither is XA, the boot stops and
+names both keys. An application whose only datasource is the engine's needs no XA, because each
+transaction has one datasource then. `CibSevenNamedDataSourceWithoutXaTest` tests the message.
+`CibSevenXaOnTheApplicationDataSourceTest` and `CibSevenOnlyANamedDataSourceTest` run a workflow to
+its end in the two setups which need no change. The rule comes from the Camunda 7 adapter, and its
+[README](https://github.com/vanillabp/camunda7-adapter#readme) shows an example with two
+datasources.
 
 ## Known issues
 
