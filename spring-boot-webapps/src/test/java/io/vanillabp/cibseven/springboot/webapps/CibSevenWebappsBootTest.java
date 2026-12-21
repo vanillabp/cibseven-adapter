@@ -86,7 +86,7 @@ public class CibSevenWebappsBootTest {
     // with "not assignable to factory type". So this test catches a half-done migration
     assertEquals(
         "false",
-        context.getEnvironment().getProperty(CibSevenWebappsEnvironmentPostProcessor.CAMUNDA_BPM_ENABLED),
+        context.getEnvironment().getProperty(CibSevenWebappsEnvironmentPostProcessor.ENGINE_ENABLED_KEY),
         "without it Camunda's starter builds a second engine on the same datasource");
 
   }

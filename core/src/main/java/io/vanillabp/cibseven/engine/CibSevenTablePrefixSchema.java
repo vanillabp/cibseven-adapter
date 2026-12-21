@@ -9,6 +9,8 @@ import java.util.Map;
 
 import javax.sql.DataSource;
 
+import org.cibseven.bpm.engine.ProcessEngine;
+
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -39,6 +41,15 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public final class CibSevenTablePrefixSchema {
+
+  /**
+   * Where the engine's jar keeps its resources, e.g. <code>org/cibseven/bpm/engine</code>. It is
+   * taken from the engine's own package and not written as text, so a message names the right
+   * folder in a fork of Camunda 7 as well.
+   */
+  private static final String ENGINE_RESOURCES = ProcessEngine.class
+      .getPackageName()
+      .replace('.', '/');
 
   /**
    * The tables Camunda's own schema check asks for. There is one per engine component,
@@ -190,13 +201,12 @@ public final class CibSevenTablePrefixSchema {
         Two ways on:
           - create the tables of the prefix '%s' yourself and switch the engine's schema \
         management off ('vanillabp.adapters.%s.database-schema-update: false'). The statements \
-        come with the engine, under 'org/cibseven/bpm/engine/db/create/' respectively as the \
-        Liquibase changelog 'org/cibseven/bpm/engine/db/liquibase/camunda-changelog.xml' in \
-        cibseven-engine-<version>.jar, and the prefix has to be applied to them.
+        come with the engine, in its jar: under '%s/db/create/', and as the Liquibase \
+        changelog under '%s/db/liquibase/'. The prefix has to be applied to them.
           - give this adapter id a database of its own \
         ('vanillabp.adapters.%s.data-source-name'), where the engine creates and upgrades its \
         schema itself and no prefix is needed."""
-        .formatted(tablePrefix, adapterId, adapterId);
+        .formatted(tablePrefix, adapterId, ENGINE_RESOURCES, ENGINE_RESOURCES, adapterId);
 
   }
 
