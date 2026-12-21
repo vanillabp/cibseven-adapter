@@ -8,6 +8,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import io.vanillabp.cibseven.engine.CibSevenEngineProperties;
 import io.vanillabp.cibseven.engine.CibSevenJobExecutorProperties;
+import io.vanillabp.cibseven.springboot.VanillaBpCibSevenProperties.CibSevenModuleScopedProperties;
+import io.vanillabp.cibseven.springboot.VanillaBpCibSevenProperties.CibSevenScopedProperties;
 import io.vanillabp.integration.test.utils.ConfigurationSections;
 import io.vanillabp.integration.test.utils.SuppressOutputExtension;
 

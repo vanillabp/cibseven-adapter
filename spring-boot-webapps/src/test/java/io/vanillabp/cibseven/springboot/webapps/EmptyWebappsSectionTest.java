@@ -17,6 +17,8 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.SimpleCommandLinePropertySource;
 import org.springframework.core.io.ClassPathResource;
 
+import io.vanillabp.cibseven.springboot.webapps.CibSevenWebappsProperties.AdminUser;
+import io.vanillabp.cibseven.springboot.webapps.CibSevenWebappsProperties.Webapps;
 import io.vanillabp.integration.processservice.SpringBootMigrationAdapterAutoConfiguration;
 import io.vanillabp.integration.test.utils.ConfigurationSections;
 import io.vanillabp.integration.test.utils.SuppressOutputExtension;
