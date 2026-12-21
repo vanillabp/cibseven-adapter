@@ -198,6 +198,13 @@
       <artifactId>cibseven-spin-dataformat-json-jackson</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The JSON data format of Spin in CIB seven 3.0 is built on Jackson 3, and the test
+         which sets up that format for java.time uses its classes. -->
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- what UPGRADE.md tells an application to register for SPIN when its own code
          stores java.time or Optional objects as JSON variables. Only the test which
          proves that route registers them. -->

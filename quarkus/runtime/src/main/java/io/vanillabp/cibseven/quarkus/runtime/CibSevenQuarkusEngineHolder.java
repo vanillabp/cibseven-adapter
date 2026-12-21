@@ -228,6 +228,14 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
     // platforms. See decision 58 in the Camunda 7 adapter's DECISIONS.md
     io.vanillabp.cibseven.engine.CibSevenHistoryLevel.applyTo(adapterId, configuration, properties);
     io.vanillabp.cibseven.engine.CibSevenIdGenerator.applyTo(adapterId, configuration, properties);
+
+    // CIB seven's modeler tables. The engine's default would create and check them, and
+    // with a table prefix it would refuse to start on a schema without them
+    io.vanillabp.cibseven.engine.CibSevenModeler.applyTo(adapterId, configuration, properties);
+
+    // CIB seven's security settings for expressions, scripts and task types. Each default
+    // allows only what VanillaBP uses, see decision 13 in the repository's DECISIONS.md
+    io.vanillabp.cibseven.engine.CibSevenExpressionHardening.applyTo(adapterId, configuration, properties);
     // job-executor threads must load delegate classes through the Quarkus runtime
     // classloader. Otherwise they fail with ClassNotFoundException; we have seen it
     configuration.setClassLoader(Thread.currentThread().getContextClassLoader());
@@ -253,7 +261,7 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
       configuration.setDatabaseTablePrefix(properties.getTablePrefix());
     }
 
-    // the engine plugins. This is how a serialization dataformat (camunda-xstream, SPIN)
+    // the engine plugins. This is how a serialization dataformat such as SPIN
     // reaches an embedded engine. There are two ways in. One is the configuration per
     // adapter id ('vanillabp.adapters.<id>.engine-plugins'), whose properties Camunda
     // applies itself. The other is a CDI bean, which applies to every engine this
@@ -305,13 +313,14 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
             adapterId,
             configuration,
             properties.isAllowPluginsToChangeAdapterSettings(),
-            java.util.List
-                .of(
-                    io.vanillabp.cibseven.engine.CibSevenAdapterSettingsGuard.Setting
-                        .value(
-                            "transactionManager",
-                            settings -> ((org.cibseven.bpm.engine.impl.cfg.JakartaTransactionProcessEngineConfiguration) settings)
-                                .getTransactionManager())));
+            io.vanillabp.cibseven.engine.CibSevenExpressionHardening
+                .withWatchedSettings(java.util.List
+                    .of(
+                        io.vanillabp.cibseven.engine.CibSevenAdapterSettingsGuard.Setting
+                            .value(
+                                "transactionManager",
+                                settings -> ((org.cibseven.bpm.engine.impl.cfg.JakartaTransactionProcessEngineConfiguration) settings)
+                                    .getTransactionManager()))));
 
     try {
       this.processEngine = configuration.buildProcessEngine();

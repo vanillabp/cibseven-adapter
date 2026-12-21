@@ -261,6 +261,12 @@ public class CibSevenEngineProducer {
     keys.dmnFeelLegacyBehavior().ifPresent(properties::setDmnFeelLegacyBehavior);
     keys.allowPluginsToChangeAdapterSettings().ifPresent(properties::setAllowPluginsToChangeAdapterSettings);
     toJobExecutorProperties(keys.jobExecutor(), properties.getJobExecutor());
+    keys.modelerEnabled().ifPresent(properties::setModelerEnabled);
+    keys.expressionHardeningMode().ifPresent(properties::setExpressionHardeningMode);
+    keys.executionAllowList().ifPresent(properties::setExecutionAllowList);
+    keys.deniedExpressionAccess().ifPresent(properties::setDeniedExpressionAccess);
+    keys.filterExpressionWhitelistEnabled().ifPresent(properties::setFilterExpressionWhitelistEnabled);
+    keys.allowedFilterExpressions().ifPresent(properties::setAllowedFilterExpressions);
     // the named plugin sections are copied onto the platform-neutral model. So the core
     // builds and configures them the same way on both platforms
     properties
