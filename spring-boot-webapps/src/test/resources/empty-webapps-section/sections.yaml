@@ -1,0 +1,6 @@
+vanillabp:
+  adapters:
+    cibseven: {}
+    second:
+      webapps: {}
+    third: {}

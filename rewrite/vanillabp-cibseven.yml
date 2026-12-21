@@ -207,6 +207,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7DeploymentSource
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenDeploymentSource
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7ExtensionElements
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenExtensionElements
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7ListenerNotification
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenListenerNotification
   - org.openrewrite.java.ChangeType:
@@ -396,6 +399,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7MessageNamedByExpressionTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenMessageNamedByExpressionTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7NextDueJobQueryTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenNextDueJobQueryTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.engine.Camunda7TablePrefixEngineBehaviourTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.engine.CibSevenTablePrefixEngineBehaviourTest
   - org.openrewrite.java.ChangeType:
@@ -494,6 +500,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7CallByExpressionIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenCallByExpressionIT
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7CalledProcessWithItsOwnAggregateIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenCalledProcessWithItsOwnAggregateIT
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7DeclaredIdRuntimeIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenDeclaredIdRuntimeIT
