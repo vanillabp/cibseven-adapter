@@ -210,8 +210,9 @@ API and the suffixes `-7` and `-4` of its Spring artifacts, so the recipe got ru
 ### Changing the recipe
 
 The recipe `rewrite/vanillabp-cibseven.yml` lives on `main`, and the script copies it into
-`generated` as it used it. Its type renames between the two marker lines are written by
-`bin/write-type-renames.sh`, so do not edit them by hand. After a change to the recipe, run a sync of
+`generated` as it used it. Two blocks between marker lines are written by
+`bin/write-type-renames.sh`, so do not edit them by hand: the type renames, and the rules that put
+back the imports of nested types which `ChangePackage` drops in the tests. After a change to the recipe, run a sync of
 the same Camunda 7 commit and check that the diff of `generated` shows only what you meant.
 
 ## What is asked before the code is written
