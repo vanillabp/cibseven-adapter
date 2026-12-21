@@ -32,6 +32,7 @@ import io.vanillabp.cibseven.wiring.CibSevenAllowListenersResolver;
 import io.vanillabp.cibseven.wiring.CibSevenCallActivities;
 import io.vanillabp.cibseven.wiring.CibSevenConfiguredTenant;
 import io.vanillabp.cibseven.wiring.CibSevenDeploymentSource;
+import io.vanillabp.cibseven.wiring.CibSevenExtensionElements;
 import io.vanillabp.cibseven.wiring.CibSevenListeners;
 import io.vanillabp.cibseven.wiring.CibSevenProcessVersions;
 import io.vanillabp.cibseven.wiring.CibSevenScoping;
@@ -400,14 +401,6 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
             tenantIdOf(anotherWorkflowModuleId));
 
   }
-
-  /**
-   * The namespace of Camunda's BPMN extension attributes. It is kept as ONE constant, and
-   * the attributes are read through the namespace ({@code getAttributeValueNs}). This keeps
-   * the code portable to forks. Operaton and CIB seven renamed the typed extension getters,
-   * but both accept the attribute namespace.
-   */
-  public static final String CAMUNDA_NS = "http://camunda.org/schema/1.0/bpmn";
 
   private static final Pattern EL_PATTERN = Pattern.compile("^[#$]\\{([^}]+)}$");
 
@@ -1552,9 +1545,9 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
       final CibSevenProcessingContext context) {
     serviceLikeTasksOf(model, scopedBpmnProcessId)
         .forEach(task -> {
-          final var delegateExpression = task.getAttributeValueNs(CAMUNDA_NS, "delegateExpression");
-          final var expression = task.getAttributeValueNs(CAMUNDA_NS, "expression");
-          final var topic = task.getAttributeValueNs(CAMUNDA_NS, "topic");
+          final var delegateExpression = CibSevenExtensionElements.attributeOf(task, "delegateExpression");
+          final var expression = CibSevenExtensionElements.attributeOf(task, "expression");
+          final var topic = CibSevenExtensionElements.attributeOf(task, "topic");
           if ((topic != null) && !topic.isBlank()) {
             if (connectables == null) {
               // the refusal below is about a model which is being DEPLOYED. This model
@@ -1607,7 +1600,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
           // @WorkflowTask method would make DMN unusable on this adapter. A business rule
           // task wired by an expression is an ordinary VanillaBP task. It falls through to
           // the branches below
-          final var decisionRef = task.getAttributeValueNs(CAMUNDA_NS, "decisionRef");
+          final var decisionRef = CibSevenExtensionElements.attributeOf(task, "decisionRef");
           if ((decisionRef != null) && !decisionRef.isBlank()) {
             return;
           }
