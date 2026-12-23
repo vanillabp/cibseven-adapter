@@ -40,14 +40,9 @@
     <dependencies>
       <!-- The released Camunda 7 adapter brings the Camunda 7 engine, and the engine brings
            spring-beans at the Spring version it was built with. Nothing else here manages that
-           version. Without the jar, the test application with both engines does not start: the
-           JVM refuses the job executor of the CIB seven engine holder with a VerifyError. So the
-           jar stays, at the newest release of the same Spring line. The reason for the
-           VerifyError is not known yet. A later release of the Camunda 7 adapter leaves the jar
-           out. When camunda7-adapter.version moves to such a release, this module has to declare
-           spring-beans in test scope itself, or the VerifyError comes back: the entries here
-           manage a version but do not bring back a jar that was left out. Remove them only once
-           the module starts without the jar. -->
+           version, so it is raised here to the newest release of the same Spring line. The
+           tests do not need the jar. A later release of the Camunda 7 adapter leaves it out.
+           Remove these entries when camunda7-adapter.version moves to such a release. -->
       <dependency>
         <groupId>org.springframework</groupId>
         <artifactId>spring-beans</artifactId>
@@ -71,6 +66,20 @@
       <artifactId>lombok</artifactId>
       <scope>provided</scope>
     </dependency>
+    <!-- Keep cibseven-adapter-quarkus in front of cibseven-adapter-quarkus-deployment. Quarkus
+         reads the dependencies in this order. Both lead to the core of this adapter, and
+         Quarkus takes the first way. Through the deployment module it treats the core as a
+         module which may be reloaded, and puts it into another class loader than the engine.
+         It corrects that later, but not when the core is a snapshot downloaded from a
+         repository. Then the engine classes are loaded twice, and the start ends with a
+         VerifyError at CibSevenQuarkusEngineHolder. That happens when this module is built
+         alone and the other modules were never installed locally. -->
+    <dependency>
+      <groupId>io.vanillabp</groupId>
+      <artifactId>cibseven-adapter-quarkus</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>io.vanillabp</groupId>
       <artifactId>cibseven-adapter-quarkus-deployment</artifactId>
@@ -85,12 +94,6 @@
     </dependency>
     <!-- what the tests use themselves; the two deployment modules above bring the
          extensions, which Quarkus needs at build time of the test application -->
-    <dependency>
-      <groupId>io.vanillabp</groupId>
-      <artifactId>cibseven-adapter-quarkus</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
     <dependency>
       <groupId>io.vanillabp</groupId>
       <artifactId>camunda7-adapter-quarkus</artifactId>
