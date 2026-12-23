@@ -42,8 +42,12 @@
            spring-beans at the Spring version it was built with. Nothing else here manages that
            version. Without the jar, the test application with both engines does not start: the
            JVM refuses the job executor of the CIB seven engine holder with a VerifyError. So the
-           jar stays, at the newest release of the same Spring line. Remove these entries when camunda7-adapter.version names a release
-           which keeps the jar out itself. -->
+           jar stays, at the newest release of the same Spring line. The reason for the
+           VerifyError is not known yet. A later release of the Camunda 7 adapter leaves the jar
+           out. When camunda7-adapter.version moves to such a release, this module has to declare
+           spring-beans in test scope itself, or the VerifyError comes back: the entries here
+           manage a version but do not bring back a jar that was left out. Remove them only once
+           the module starts without the jar. -->
       <dependency>
         <groupId>org.springframework</groupId>
         <artifactId>spring-beans</artifactId>
