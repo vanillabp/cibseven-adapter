@@ -33,7 +33,38 @@
     <!-- the Camunda 7 adapter these tests run next to this one, see decision 8 in the
          repository's DECISIONS.md -->
     <camunda7-adapter.version>2.0.0</camunda7-adapter.version>
+    <!-- see dependencyManagement below -->
+    <spring-framework-6.version>6.2.19</spring-framework-6.version>
   </properties>
+  <dependencyManagement>
+    <dependencies>
+      <!-- The released Camunda 7 adapter brings the Camunda 7 engine, and the engine brings
+           spring-beans at the Spring version it was built with. Nothing else here manages that
+           version. Without the jar, the test application with both engines does not start: the
+           JVM refuses the job executor of the CIB seven engine holder with a VerifyError. So the
+           jar stays, at the newest release of the same Spring line. The reason for the
+           VerifyError is not known yet. A later release of the Camunda 7 adapter leaves the jar
+           out. When camunda7-adapter.version moves to such a release, this module has to declare
+           spring-beans in test scope itself, or the VerifyError comes back: the entries here
+           manage a version but do not bring back a jar that was left out. Remove them only once
+           the module starts without the jar. -->
+      <dependency>
+        <groupId>org.springframework</groupId>
+        <artifactId>spring-beans</artifactId>
+        <version>${spring-framework-6.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework</groupId>
+        <artifactId>spring-core</artifactId>
+        <version>${spring-framework-6.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework</groupId>
+        <artifactId>spring-jcl</artifactId>
+        <version>${spring-framework-6.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
   <dependencies>
     <dependency>
       <groupId>org.projectlombok</groupId>
