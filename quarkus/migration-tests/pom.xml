@@ -33,33 +33,7 @@
     <!-- the Camunda 7 adapter these tests run next to this one, see decision 8 in the
          repository's DECISIONS.md -->
     <camunda7-adapter.version>2.0.0</camunda7-adapter.version>
-    <!-- see dependencyManagement below -->
-    <spring-framework-6.version>6.2.19</spring-framework-6.version>
   </properties>
-  <dependencyManagement>
-    <dependencies>
-      <!-- The released Camunda 7 adapter brings the Camunda 7 engine, and the engine brings
-           spring-beans at the Spring version it was built with. Nothing else here manages that
-           version, so it is raised here to the newest release of the same Spring line. The
-           tests do not need the jar. A later release of the Camunda 7 adapter leaves it out.
-           Remove these entries when camunda7-adapter.version moves to such a release. -->
-      <dependency>
-        <groupId>org.springframework</groupId>
-        <artifactId>spring-beans</artifactId>
-        <version>${spring-framework-6.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.springframework</groupId>
-        <artifactId>spring-core</artifactId>
-        <version>${spring-framework-6.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.springframework</groupId>
-        <artifactId>spring-jcl</artifactId>
-        <version>${spring-framework-6.version}</version>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
   <dependencies>
     <dependency>
       <groupId>org.projectlombok</groupId>
@@ -86,11 +60,22 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- The Camunda 7 engine needs spring-beans only to read a 'camunda.cfg.xml', and no test here
+         has one. It would come at the Spring version the engine was built with, which nothing here
+         manages. So both artifacts leave it out. Later releases of the Camunda 7 adapter leave it
+         out themselves. Remove the two exclusions when camunda7-adapter.version is such a
+         release. -->
     <dependency>
       <groupId>io.vanillabp</groupId>
       <artifactId>camunda7-adapter-quarkus-deployment</artifactId>
       <version>${camunda7-adapter.version}</version>
       <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework</groupId>
+          <artifactId>spring-beans</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <!-- what the tests use themselves; the two deployment modules above bring the
          extensions, which Quarkus needs at build time of the test application -->
@@ -99,6 +84,12 @@
       <artifactId>camunda7-adapter-quarkus</artifactId>
       <version>${camunda7-adapter.version}</version>
       <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework</groupId>
+          <artifactId>spring-beans</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>io.vanillabp</groupId>
