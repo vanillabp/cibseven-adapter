@@ -32,7 +32,8 @@ import jakarta.transaction.TransactionManager;
  *       {@code ManagedExecutor}. With the classloader pinned, the own pool does the job,
  *       and the C7 family runs in JVM mode only.</li>
  *   <li>the job executor, the engine's own {@code DefaultJobExecutor} with its own thread
- *       pool. The keys below <code>job-executor</code> size the pool (3 core threads, 10 at
+ *       pool. Its subclass {@code CibSevenApplicationJobExecutor} runs each job with the
+ *       class loader above. The keys below <code>job-executor</code> size the pool (3 core threads, 10 at
  *       most and a queue of 3 by default, as the engine builds it) and say how jobs are
  *       fetched. Its activation is DEFERRED until the deployment pipeline calls
  *       {@code startWorkflowProcessing}. The shared {@link CibSevenJobExecutorLifecycle}
@@ -202,11 +203,12 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
         .ifPresent(log::warn);
     // an adapter id which may let its engine sleep needs the acquisition loop which asks
     // for the next due date. The executor itself installs that loop. Without the sleep it is
-    // the executor the engine would build itself. The adapter builds it here, so that the
+    // the executor the engine would build itself, apart from the class loader its jobs run
+    // with. The adapter builds it here, so that the
     // keys of the job executor reach it before the engine starts it
     final var jobExecutor = properties.sleepsUntilSomethingIsDue()
         ? new io.vanillabp.cibseven.engine.CibSevenSleepingJobExecutor(adapterId)
-        : new org.cibseven.bpm.engine.impl.jobexecutor.DefaultJobExecutor();
+        : new io.vanillabp.cibseven.engine.CibSevenApplicationJobExecutor();
     io.vanillabp.cibseven.engine.CibSevenJobExecutorSettings.applyThreadPoolTo(jobExecutor, jobExecutorSettings);
     configuration.setJobExecutor(jobExecutor);
     // what an idle engine may stop doing: it waits for the next due date and does not
