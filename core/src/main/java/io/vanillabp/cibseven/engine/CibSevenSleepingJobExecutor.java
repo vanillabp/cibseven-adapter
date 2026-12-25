@@ -1,10 +1,8 @@
 package io.vanillabp.cibseven.engine;
 
-import org.cibseven.bpm.engine.impl.jobexecutor.DefaultJobExecutor;
-
 /**
- * The engine's own job executor, with the acquisition loop which sleeps until something is
- * due. The engine creates its loop in {@code ensureInitialization()} and keeps no factory
+ * The job executor of the Quarkus module, with the acquisition loop which sleeps until something
+ * is due. The engine creates its loop in {@code ensureInitialization()} and keeps no factory
  * for it. So the only way to replace the loop is to subclass the executor. This is the
  * whole subclass.
  * <p>
@@ -12,7 +10,7 @@ import org.cibseven.bpm.engine.impl.jobexecutor.DefaultJobExecutor;
  * The Spring Boot module has the same two lines over {@code SpringJobExecutor}, because
  * there the pool is the application's.
  */
-public class CibSevenSleepingJobExecutor extends DefaultJobExecutor {
+public class CibSevenSleepingJobExecutor extends CibSevenApplicationJobExecutor {
 
   private final String adapterId;
 
