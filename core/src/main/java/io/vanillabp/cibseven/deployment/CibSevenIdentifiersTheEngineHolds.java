@@ -364,14 +364,13 @@ public final class CibSevenIdentifiersTheEngineHolds {
       return new Holder(
           deployedByAVanillaBpAdapter
               ? heldBy
-                  + ", which a VanillaBP adapter for CIB seven, Camunda 7 or Operaton deployed under another name"
+                  + ", which a VanillaBP adapter of the Camunda 7 family deployed under another name"
               : heldBy
                   + ", which nothing of this workflow module deployed",
           // a source which names a VanillaBP adapter may be this very application. The
-          // adapters for Camunda 7 and Operaton write the same form on the same tables (see
-          // decision 7 in the repository's DECISIONS.md). Another adapter id is what a
-          // migration between two engines looks like. And another workflow module of the
-          // application writes its own name, too
+          // adapters of the Camunda 7 family write the same form on the same tables. Another
+          // adapter id is what a migration between two engines looks like. And another
+          // workflow module of the application writes its own name, too
           !deployedByAVanillaBpAdapter);
 
     }

@@ -5,6 +5,17 @@ which works on every platform. Users find their documentation in
 [this adapter's wiki](https://github.com/vanillabp/cibseven-adapter/wiki).
 The `README.md` at the repository root describes the repository for contributors.
 
+1. [What lives here](#what-lives-here)<br>
+   The classes of the core, and what each of them does.
+2. [Adapter type vs. id](#adapter-type-vs-id)<br>
+   Why the services exist once per adapter id and not once per type.
+3. [CIB seven traits reflected here](#camunda-7-traits-reflected-here)<br>
+   How the embedded engine shapes transactions, tenants and business keys.
+4. [What is implemented](#what-is-implemented)<br>
+   The parts of the SPI the core serves, and the one it refuses on purpose.
+5. [Platform version guard](#platform-version-guard)<br>
+   How the adapter checks that it runs with the platform it was built against.
+
 ## What lives here
 
 Plain Java, with **no Spring or Quarkus imports**. This module implements the VanillaBP
@@ -22,7 +33,7 @@ belongs here. The `spring-boot` module only creates these objects and registers 
 | `CibSevenTaskRegistry` + `CibSevenTaskConnectable`                   | What the deployment wiring collected: which `@WorkflowTask` serves which BPMN element.                                                                      |
 | `CibSevenWorkflowTaskBehavior`                                       | Runs a task through the core's `WorkflowTaskInvoker` and turns the outcome into an action (leave activity / stay open / `BpmnError`).                       |
 | `CibSevenTaskELResolver` + `CibSevenTaskExpressionManager`           | Let BPMN expressions read the LIVE workflow aggregate, and dispatch `camunda:expression` tasks.                                                             |
-| `CibSevenAsyncBpmnParseListener`                                     | Sets `asyncBefore`/`asyncAfter` on service-like tasks, so every task runs in its own transaction.                                                           |
+| `CibSevenAsyncBpmnParseListener`                                     | Decides about `asyncBefore`/`asyncAfter` on every element, so everything which runs code of the application has its own transaction.                        |
 | `CibSevenTaskCancellationListener` + `CibSevenUserTaskEventListener` | Deliver `@TaskEvent` CREATED/CANCELED for service tasks and user tasks.                                                                                     |
 | `CibSevenJobExecutorLifecycle`                                       | Starts the job executor, which the whole engine shares, with the first workflow module and stops it with the last one.                                      |
 | `CibSevenInstanceIdentity`                                           | Decides whether two adapter ids of this type can be told apart (by datasource or by `table-prefix`), and builds the key the platform compares across types. |

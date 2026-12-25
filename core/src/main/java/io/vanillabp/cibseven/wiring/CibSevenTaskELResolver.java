@@ -195,8 +195,7 @@ public class CibSevenTaskELResolver extends ELResolver {
         // the backstop. The deployment check reports this while the application starts.
         // So if this line is reached, the model got to the engine another way
         throw new ProcessEngineException(
-            CibSevenTaskConnectable.asynchronousTaskWiredByExpression(
-                propertyName, bpmnProcessId, workflowModuleId));
+            CibSevenTaskConnectable.asynchronousTaskWiredByExpression(connectable.get()));
       }
       return null;
     }

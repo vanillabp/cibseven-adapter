@@ -70,6 +70,7 @@ public class CibSevenWorkflowLifecycleTest {
           .addPackage("io.vanillabp.cibseven.quarkus.test")
           .addAsResource("application.yaml")
           .addAsResource("c7-e2e/processes/task-matrix.bpmn")
+          .addAsResource("c7-e2e/processes/message-event.bpmn")
           .addAsResource("c7-e2e/processes/signal-catch.bpmn")
           .addAsResource("c7-e2e/processes/aggregate-changed.bpmn")
           .addAsResource("c7-e2e/processes/timer-start.bpmn")
@@ -110,7 +111,6 @@ public class CibSevenWorkflowLifecycleTest {
 
   }
 
-  @SuppressWarnings("unchecked")
   private static Map<String, Object> post(
       final String path) {
 
@@ -119,7 +119,8 @@ public class CibSevenWorkflowLifecycleTest {
         .then()
         .statusCode(200)
         .extract()
-        .as(Map.class);
+        .jsonPath()
+        .getMap("$");
 
   }
 
@@ -133,16 +134,19 @@ public class CibSevenWorkflowLifecycleTest {
 
   }
 
-  @SuppressWarnings("unchecked")
   private static Map<String, Object> object(
       final String path) {
 
+    // read with JsonPath, not with Jackson. Jackson turns a JSON array into whatever list
+    // the Jackson modules on the class path say, and a module for Scala makes it a Scala
+    // list, which is no java.util.List
     return api()
         .get(path)
         .then()
         .statusCode(200)
         .extract()
-        .as(Map.class);
+        .jsonPath()
+        .getMap("$");
 
   }
 
@@ -367,7 +371,7 @@ public class CibSevenWorkflowLifecycleTest {
   }
 
   @Test
-  @DisplayName("The parse listener forces the asynchronous continuations onto the task types it has to")
+  @DisplayName("The parse listener forces the asynchronous continuations onto the elements which need them")
   public void theParseListenerForcesAsyncContinuations() {
 
     final var taskProcess = strings("introspect/engine/async-flags/TaskProcess");
@@ -375,7 +379,7 @@ public class CibSevenWorkflowLifecycleTest {
         + taskProcess);
 
     final var mixed = strings("introspect/engine/async-flags/MixedProcess");
-    for (final var activity : List.of("MX_Send", "MX_Rule", "MX_Script")) {
+    for (final var activity : List.of("MX_Send", "MX_Rule", "MX_Script", "MX_Notify")) {
       assertTrue(mixed.contains(activity
           + "|true|true"), activity
               + " in "
@@ -391,6 +395,10 @@ public class CibSevenWorkflowLifecycleTest {
               + " needs asyncAfter, in "
               + mixed);
     }
+    assertTrue(
+        mixed.contains("MX_Decide|false|false"),
+        "the flag of the model is taken away from a gateway, in "
+            + mixed);
 
   }
 
@@ -590,6 +598,41 @@ public class CibSevenWorkflowLifecycleTest {
         },
         "the CANCELED event to be delivered, results were: "
             + resultsOf(aggregateId));
+
+  }
+
+  // --- events which throw a message ---
+
+  @Test
+  @DisplayName("A message throw event and a message end event run their methods like a service task")
+  public void messageEventsRunTheirMethods() throws Exception {
+
+    final var aggregateId = startProcess("MessageEventProcess", true);
+    final var taskId = awaitParkedTask(aggregateId);
+    assertEquals(
+        "error-raised|async-open",
+        resultsOf(aggregateId),
+        "the error of the first event was caught around it, and the second event stays open");
+
+    post("introspect/tasks/%s/complete/%s".formatted(taskId, aggregateId));
+
+    await(() -> ended(aggregateId), "MessageEventProcess to end through its message end event");
+    assertEquals("error-raised|async-open|happy", resultsOf(aggregateId));
+
+  }
+
+  @Test
+  @DisplayName("@TaskEvent: CANCELED is delivered when an open message end event is canceled")
+  public void anOpenMessageEndEventIsToldAboutItsCancelation() throws Exception {
+
+    final var aggregateId = startProcess("MessageEndEventProcess", true);
+    await(() -> "event-created".equals(resultsOf(aggregateId)), "the CREATED event to open the end event");
+
+    postWithoutResponse("introspect/engine/instances/%s/terminate".formatted(aggregateId));
+
+    await(
+        () -> "event-created|event-canceled".equals(resultsOf(aggregateId)),
+        "the CANCELED event to be delivered");
 
   }
 

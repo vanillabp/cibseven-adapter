@@ -12,12 +12,8 @@ import java.util.stream.Stream;
 import org.cibseven.bpm.engine.RepositoryService;
 import org.cibseven.bpm.model.bpmn.Bpmn;
 import org.cibseven.bpm.model.bpmn.BpmnModelInstance;
-import org.cibseven.bpm.model.bpmn.instance.BusinessRuleTask;
 import org.cibseven.bpm.model.bpmn.instance.FlowElement;
 import org.cibseven.bpm.model.bpmn.instance.Process;
-import org.cibseven.bpm.model.bpmn.instance.SendTask;
-import org.cibseven.bpm.model.bpmn.instance.ServiceTask;
-import org.cibseven.bpm.model.bpmn.instance.Task;
 import org.cibseven.bpm.model.xml.instance.ModelElementInstance;
 
 import io.vanillabp.cibseven.CibSevenAdapter;
@@ -32,6 +28,7 @@ import io.vanillabp.cibseven.wiring.CibSevenAllowListenersResolver;
 import io.vanillabp.cibseven.wiring.CibSevenCallActivities;
 import io.vanillabp.cibseven.wiring.CibSevenConfiguredTenant;
 import io.vanillabp.cibseven.wiring.CibSevenDeploymentSource;
+import io.vanillabp.cibseven.wiring.CibSevenExtensionElements;
 import io.vanillabp.cibseven.wiring.CibSevenListeners;
 import io.vanillabp.cibseven.wiring.CibSevenProcessVersions;
 import io.vanillabp.cibseven.wiring.CibSevenScoping;
@@ -400,14 +397,6 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
             tenantIdOf(anotherWorkflowModuleId));
 
   }
-
-  /**
-   * The namespace of Camunda's BPMN extension attributes. It is kept as ONE constant, and
-   * the attributes are read through the namespace ({@code getAttributeValueNs}). This keeps
-   * the code portable to forks. Operaton and CIB seven renamed the typed extension getters,
-   * but both accept the attribute namespace.
-   */
-  public static final String CAMUNDA_NS = "http://camunda.org/schema/1.0/bpmn";
 
   private static final Pattern EL_PATTERN = Pattern.compile("^[#$]\\{([^}]+)}$");
 
@@ -824,7 +813,8 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
       final BpmnModelInstance model,
       final CibSevenProcessingContext context) {
 
-    // extract the service-like tasks of THIS process from the model. VanillaBP's CIB seven
+    // extract the tasks of THIS process from the model. An event which throws a message is read
+    // like a service task, because the engine runs both the same way. VanillaBP's CIB seven
     // convention wires tasks by 'camunda:expression' (the handler runs while the
     // expression evaluates) or by 'camunda:delegateExpression' (@TaskId tasks can stay
     // open). The unwrapped expression text is the task definition
@@ -877,6 +867,8 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
         connectables,
         context);
 
+    warnAboutEventsNoMethodServes(workflowModuleId, bpmnProcessId, model, scopedBpmnProcessId, specs);
+
     // both directions, with guiding messages. Throwing here follows the
     // deployment-failure policy for adapter ids which are not first in priority
     workflowTaskWiring.validateTaskWiring(adapterId, workflowModuleId, bpmnProcessId, specs);
@@ -902,10 +894,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
         .findFirst()
         .ifPresent(connectable -> {
           throw new IllegalStateException(
-              CibSevenTaskConnectable.asynchronousTaskWiredByExpression(
-                  connectable.taskDefinition(),
-                  bpmnProcessId,
-                  workflowModuleId));
+              CibSevenTaskConnectable.asynchronousTaskWiredByExpression(connectable));
         });
 
     // a listener is notified and done. The engine is inside a transition of its own while the
@@ -937,7 +926,22 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
     // expression before this adapter is asked. The method would never run, and the
     // workflow would not say why. So the start ends here, before any workflow can run
     // into it (see decision 46 in the Camunda 7 adapter's DECISIONS.md)
-    refuseNamesWhichHideATask(workflowModuleId, bpmnProcessId, connectables);
+    refuseNamesWhichHideATask(
+        workflowModuleId,
+        bpmnProcessId,
+        connectables
+            .stream()
+            // a task without a method got here only because the application marked it with
+            // 'implemented-externally'. Then the bean is what is meant to serve it, and there is
+            // no method it could hide
+            .filter(connectable -> aMethodServes(
+                workflowModuleId,
+                bpmnProcessId,
+                connectable.taskDefinition(),
+                connectable.isExecutionListener()
+                    ? null
+                    : connectable.elementId()))
+            .toList());
 
     // A handler reads the item of an iteration out of the variable the model names in
     // 'camunda:elementVariable'. An element which names none hands no item over. So the
@@ -1432,6 +1436,29 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
   }
 
   /**
+   * Whether a <code>&#64;WorkflowTask</code> method serves this element. A method names a task by
+   * the task definition or by the element id. It names a listener by the task definition only.
+   *
+   * @param workflowModuleId The workflow module ID
+   * @param bpmnProcessId The PLAIN BPMN process ID
+   * @param taskDefinition The task definition, or <code>null</code>
+   * @param elementId The element id, or <code>null</code> for a listener
+   * @return Whether the application has a method for it
+   */
+  private boolean aMethodServes(
+      final String workflowModuleId,
+      final String bpmnProcessId,
+      final String taskDefinition,
+      final String elementId) {
+
+    return Stream
+        .of(taskDefinition, elementId)
+        .filter(java.util.Objects::nonNull)
+        .anyMatch(name -> workflowTaskInvoker.workflowTaskHandlerExists(workflowModuleId, bpmnProcessId, name));
+
+  }
+
+  /**
    * Whether a <code>&#64;WorkflowTask</code> method serving this task wants to keep it open.
    * It is asked with BOTH keys a task is wired by: the task definition and the element id. A
    * method names either of the two (<code>&#64;WorkflowTask(taskDefinition = ...)</code> or
@@ -1517,7 +1544,8 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
 
   /**
    * Extracts the tasks of ONE executable BPMN process into the specs which the core
-   * validates against. For the model this boot deploys, it also extracts them into the
+   * validates against. An event which throws a message counts as a task, where it names an
+   * expression. For the model this boot deploys, it also extracts them into the
    * connectables which the engine's EL resolver looks up at runtime.
    * <p>
    * The startup check reads the models of OLDER versions which the engine still holds. It
@@ -1550,25 +1578,36 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
       final List<BpmnTaskSpec> specs,
       final List<CibSevenTaskConnectable> connectables,
       final CibSevenProcessingContext context) {
-    serviceLikeTasksOf(model, scopedBpmnProcessId)
-        .forEach(task -> {
-          final var delegateExpression = task.getAttributeValueNs(CAMUNDA_NS, "delegateExpression");
-          final var expression = task.getAttributeValueNs(CAMUNDA_NS, "expression");
-          final var topic = task.getAttributeValueNs(CAMUNDA_NS, "topic");
+    CibSevenServiceLikeElement
+        .of(model, scopedBpmnProcessId)
+        .forEach(serviceLike -> {
+          final var task = serviceLike.element();
+          final var implementation = serviceLike.implementation();
+          final var delegateExpression = CibSevenExtensionElements.attributeOf(implementation, "delegateExpression");
+          final var expression = CibSevenExtensionElements.attributeOf(implementation, "expression");
+          final var topic = CibSevenExtensionElements.attributeOf(implementation, "topic");
+          // a model this boot brings has a context. The engine may hold a model of VanillaBP 2.0
+          // with an event which this adapter refuses today, because 2.0 did not look at events.
+          // Workflows still run on it. If the event ended the reading, no task of that model
+          // would be served any more. So only the event is left out
+          final var isOnlyRead = serviceLike.isEvent()
+              ? context == null
+              : connectables == null;
           if ((topic != null) && !topic.isBlank()) {
-            if (connectables == null) {
+            if (isOnlyRead) {
               // the refusal below is about a model which is being DEPLOYED. This model
               // is only being READ, for a check about versions which the engine already
               // holds. Nobody can change it any more. So the boot goes on, and the check
               // does not see this task
               log.warn(
                   """
-                      CibSeven[{}]: task '{}' of BPMN process '{}' ({}, workflow module '{}') is \
+                      CibSeven[{}]: {} '{}' of BPMN process '{}' ({}, workflow module '{}') is \
                       implemented as an external task (camunda:topic '{}'), which VanillaBP does \
                       not serve. The model is already in the engine, so nothing here can change \
-                      that - workflows reaching the task are served by whatever polls the topic, \
+                      that - workflows reaching it are served by whatever polls the topic, \
                       and the report about older versions says nothing about it.""",
                   adapterId,
+                  serviceLike.kind(),
                   task.getId(),
                   bpmnProcessId,
                   describedSource,
@@ -1588,11 +1627,12 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
             }
             throw new IllegalStateException(
                 """
-                    Task '%s' of BPMN process '%s' (%s, workflow module '%s') is implemented \
+                    %s '%s' of BPMN process '%s' (%s, workflow module '%s') is implemented \
                     as an external task (camunda:topic '%s'), which VanillaBP does not serve! \
-                    Wire the task by 'camunda:expression' or 'camunda:delegateExpression' naming the \
+                    Wire it by 'camunda:expression' or 'camunda:delegateExpression' naming the \
                     @WorkflowTask method's task definition, e.g. ${%s}. %s"""
                     .formatted(
+                        serviceLike.kindAtTheBeginning(),
                         task.getId(),
                         bpmnProcessId,
                         describedSource,
@@ -1607,7 +1647,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
           // @WorkflowTask method would make DMN unusable on this adapter. A business rule
           // task wired by an expression is an ordinary VanillaBP task. It falls through to
           // the branches below
-          final var decisionRef = task.getAttributeValueNs(CAMUNDA_NS, "decisionRef");
+          final var decisionRef = CibSevenExtensionElements.attributeOf(implementation, "decisionRef");
           if ((decisionRef != null) && !decisionRef.isBlank()) {
             return;
           }
@@ -1619,6 +1659,12 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
           } else if ((expression != null) && !expression.isBlank()) {
             rawExpression = expression;
             type = CibSevenTaskConnectable.Type.EXPRESSION;
+          } else if (serviceLike.isEvent()) {
+            // no expression, so there is nothing a method could be called by. The event may have
+            // no implementation, and then the workflow passes it. Or it has a class or a
+            // connector, and those belong to the engine. Version 1 left such an event alone
+            sayThatNoMethodCanServeTheEvent(serviceLike, workflowModuleId, bpmnProcessId, describedSource, context);
+            return;
           } else {
             // no implementation given. The wiring validation reports it with a guiding
             // message (task definition null, so it is matched by activity ID only)
@@ -1629,21 +1675,22 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
             return;
           }
           final String taskDefinition;
-          if (connectables == null) {
+          if (isOnlyRead) {
             // a model which is only being READ. If VanillaBP cannot read an expression, the
             // check loses its view of THIS task. The boot never fails over it
             try {
               taskDefinition = unwrapExpression(
-                  rawExpression, task.getId(), bpmnProcessId, describedSource, workflowModuleId);
+                  rawExpression, serviceLike, bpmnProcessId, describedSource, workflowModuleId);
             } catch (final IllegalStateException e) {
               log.warn(
                   """
-                      CibSeven[{}]: the expression '{}' of task '{}' of BPMN process '{}' ({}, \
+                      CibSeven[{}]: the expression '{}' of {} '{}' of BPMN process '{}' ({}, \
                       workflow module '{}') cannot be read by VanillaBP. The model is already in \
                       the engine, so nothing here can change that - the report about older \
-                      versions says nothing about this task.""",
+                      versions says nothing about it.""",
                   adapterId,
                   rawExpression,
+                  serviceLike.kind(),
                   task.getId(),
                   bpmnProcessId,
                   describedSource,
@@ -1652,7 +1699,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
             }
           } else {
             taskDefinition = unwrapExpression(
-                rawExpression, task.getId(), bpmnProcessId, describedSource, workflowModuleId);
+                rawExpression, serviceLike, bpmnProcessId, describedSource, workflowModuleId);
           }
           // which rounds this task iterates in without being handed their value. The core
           // checks this against the methods which serve a version the engine still holds. A
@@ -1702,6 +1749,97 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
         specs,
         connectables,
         context);
+
+  }
+
+  /**
+   * Names the events which throw a message and have neither a method nor the line
+   * <code>implemented-externally</code>. The core ends the start over them right after this. Its
+   * message treats them like every other task.
+   * <p>
+   * This line adds what only this adapter knows. VanillaBP 2.0 started with such a model, because
+   * it did not read these events, and the engine resolved the expression, for example to a bean.
+   * So somebody who comes from 2.0 changed nothing and has to learn why the start ends now.
+   *
+   * @param workflowModuleId The workflow module ID
+   * @param bpmnProcessId The PLAIN BPMN process ID
+   * @param model The model this boot deploys
+   * @param scopedBpmnProcessId The BPMN process ID as the engine knows it
+   * @param specs What was read from the model
+   */
+  private void warnAboutEventsNoMethodServes(
+      final String workflowModuleId,
+      final String bpmnProcessId,
+      final BpmnModelInstance model,
+      final String scopedBpmnProcessId,
+      final List<BpmnTaskSpec> specs) {
+
+    CibSevenServiceLikeElement
+        .of(model, scopedBpmnProcessId)
+        .filter(CibSevenServiceLikeElement::isEvent)
+        .forEach(event -> specs
+            .stream()
+            .filter(spec -> !spec.listener() && event.element().getId().equals(spec.activityId()))
+            .filter(spec -> !aMethodServes(workflowModuleId, bpmnProcessId, spec.taskDefinition(), spec.activityId()))
+            .filter(spec -> !workflowTaskWiring
+                .isImplementedExternally(adapterId, workflowModuleId, bpmnProcessId, spec))
+            .forEach(spec -> log
+                .warn(
+                    """
+                        CibSeven[{}]: the {} '{}' of BPMN process '{}' (workflow module '{}') names the \
+                        task definition '{}', and no @WorkflowTask method serves it. VanillaBP 2.0 did \
+                        not read such an event and left its expression to the engine. Now the event needs \
+                        a method like a service task does, as it did in version 1. {}""",
+                    adapterId,
+                    event.kind(),
+                    spec.activityId(),
+                    bpmnProcessId,
+                    workflowModuleId,
+                    spec.taskDefinition(),
+                    io.vanillabp.integration.adapter.spi.workflowtask.ImplementedExternally
+                        .howToMark(workflowModuleId, bpmnProcessId, spec))));
+
+  }
+
+  /**
+   * Names an event which throws a message but has no expression, where a
+   * <code>&#64;WorkflowTask</code> method names that event by its id. The method can never run.
+   * <p>
+   * The core ends the start over a method which serves nothing. Its message says that the method
+   * matches no task, and it cannot know about the event. So this line says what the event lacks.
+   * It does not end the start itself. The method may serve an older version of the process, and
+   * only the core can tell.
+   *
+   * @param event The event without an expression
+   * @param workflowModuleId The workflow module ID
+   * @param bpmnProcessId The PLAIN BPMN process ID
+   * @param describedSource What the model is
+   * @param context <code>null</code> for a model nobody can change any more. Then nothing is said
+   */
+  private void sayThatNoMethodCanServeTheEvent(
+      final CibSevenServiceLikeElement event,
+      final String workflowModuleId,
+      final String bpmnProcessId,
+      final String describedSource,
+      final CibSevenProcessingContext context) {
+
+    final var eventId = event.element().getId();
+    if ((context == null) || !workflowTaskInvoker
+        .workflowTaskHandlerExists(workflowModuleId, bpmnProcessId, eventId)) {
+      return;
+    }
+    log.warn(
+        """
+            CibSeven[{}]: a @WorkflowTask method names the {} '{}' of BPMN process '{}' ({}, workflow \
+            module '{}'), but the event has no expression, so the engine never calls the method. Write \
+            'camunda:expression' or 'camunda:delegateExpression' on the bpmn:messageEventDefinition \
+            inside of the event, naming the task definition of the method, e.g. ${myTaskDefinition}.""",
+        adapterId,
+        event.kind(),
+        eventId,
+        bpmnProcessId,
+        describedSource,
+        workflowModuleId);
 
   }
 
@@ -2017,22 +2155,6 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
 
   }
 
-  /**
-   * The service-like tasks (service, send, business-rule tasks) of the given
-   * executable process, including tasks inside embedded subprocesses.
-   */
-  private static Stream<Task> serviceLikeTasksOf(
-      final BpmnModelInstance model,
-      final String bpmnProcessId) {
-
-    return Stream
-        .of(ServiceTask.class, SendTask.class, BusinessRuleTask.class)
-        .flatMap(type -> model.getModelElementsByType(type).stream())
-        .map(Task.class::cast)
-        .filter(task -> bpmnProcessId.equals(owningProcessId(task)));
-
-  }
-
   static String owningProcessId(
       final FlowElement element) {
 
@@ -2049,7 +2171,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
 
   private static String unwrapExpression(
       final String rawExpression,
-      final String elementId,
+      final CibSevenServiceLikeElement serviceLike,
       final String bpmnProcessId,
       final String describedSource,
       final String workflowModuleId) {
@@ -2058,10 +2180,16 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
     if (!matcher.matches()) {
       throw new IllegalStateException(
           """
-              The expression '%s' of task '%s' of BPMN process '%s' (%s, workflow module \
+              The expression '%s' of %s '%s' of BPMN process '%s' (%s, workflow module \
               '%s') is not supported by VanillaBP! Use a simple expression naming the @WorkflowTask \
               method's task definition, e.g. ${myTaskDefinition}."""
-              .formatted(rawExpression, elementId, bpmnProcessId, describedSource, workflowModuleId));
+              .formatted(
+                  rawExpression,
+                  serviceLike.kind(),
+                  serviceLike.element().getId(),
+                  bpmnProcessId,
+                  describedSource,
+                  workflowModuleId));
     }
     return matcher.group(1).trim();
 

@@ -40,20 +40,14 @@
       <artifactId>lombok</artifactId>
       <scope>provided</scope>
     </dependency>
-    <dependency>
-      <groupId>io.vanillabp</groupId>
-      <artifactId>cibseven-adapter-quarkus-deployment</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>io.vanillabp</groupId>
-      <artifactId>camunda7-adapter-quarkus-deployment</artifactId>
-      <version>${camunda7-adapter.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <!-- what the tests use themselves; the two deployment modules above bring the
-         extensions, which Quarkus needs at build time of the test application -->
+    <!-- Keep cibseven-adapter-quarkus in front of cibseven-adapter-quarkus-deployment. Quarkus
+         reads the dependencies in this order. Both lead to the core of this adapter, and
+         Quarkus takes the first way. Through the deployment module it treats the core as a
+         module which may be reloaded, and puts it into another class loader than the engine.
+         It corrects that later, but not when the core is a snapshot downloaded from a
+         repository. Then the engine classes are loaded twice, and the start ends with a
+         VerifyError at CibSevenQuarkusEngineHolder. That happens when this module is built
+         alone and the other modules were never installed locally. -->
     <dependency>
       <groupId>io.vanillabp</groupId>
       <artifactId>cibseven-adapter-quarkus</artifactId>
@@ -62,9 +56,40 @@
     </dependency>
     <dependency>
       <groupId>io.vanillabp</groupId>
+      <artifactId>cibseven-adapter-quarkus-deployment</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- The Camunda 7 engine needs spring-beans only to read a 'camunda.cfg.xml', and no test here
+         has one. It would come at the Spring version the engine was built with, which nothing here
+         manages. So both artifacts leave it out. Later releases of the Camunda 7 adapter leave it
+         out themselves. Remove the two exclusions when camunda7-adapter.version is such a
+         release. -->
+    <dependency>
+      <groupId>io.vanillabp</groupId>
+      <artifactId>camunda7-adapter-quarkus-deployment</artifactId>
+      <version>${camunda7-adapter.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework</groupId>
+          <artifactId>spring-beans</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- what the tests use themselves; the two deployment modules above bring the
+         extensions, which Quarkus needs at build time of the test application -->
+    <dependency>
+      <groupId>io.vanillabp</groupId>
       <artifactId>camunda7-adapter-quarkus</artifactId>
       <version>${camunda7-adapter.version}</version>
       <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework</groupId>
+          <artifactId>spring-beans</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>io.vanillabp</groupId>

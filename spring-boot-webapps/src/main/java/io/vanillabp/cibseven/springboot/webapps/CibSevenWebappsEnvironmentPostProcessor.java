@@ -2,19 +2,20 @@ package io.vanillabp.cibseven.springboot.webapps;
 
 import java.util.HashMap;
 
+import org.cibseven.bpm.spring.boot.starter.property.CamundaBpmProperties;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 /**
- * Switches off Camunda's own engine auto-configuration, which arrives with the webapp
+ * Switches off CIB seven's own engine auto-configuration, which arrives with the webapp
  * starter this module depends on.
  *
  * <p>
  * That auto-configuration always builds a {@code ProcessEngineFactoryBean}. So an
  * application would end up with two engines on one datasource. One is the engine VanillaBP
- * built and configured. The other is one Camunda built from <code>camunda.bpm.*</code>.
+ * built and configured. The other is one the starter builds from its own keys.
  * Both would run a job executor, and the second one would take the jobs of the first. The
  * webapps themselves do not need it. They find engines through the
  * {@code RuntimeContainerDelegate}, and {@link CibSevenWebappsRegistration} registers
@@ -43,7 +44,14 @@ public class CibSevenWebappsEnvironmentPostProcessor implements EnvironmentPostP
 
   }
 
-  static final String CAMUNDA_BPM_ENABLED = "camunda.bpm.enabled";
+  /**
+   * The key which switches the starter's engine auto-configuration on or off, here
+   * <code>camunda.bpm.enabled</code>. It is built from the prefix of the starter's own
+   * properties class and not written as text. A fork of Camunda 7 renames that class, and its
+   * starter reads the key under its own prefix.
+   */
+  static final String ENGINE_ENABLED_KEY = CamundaBpmProperties.PREFIX
+      + ".enabled";
 
   /** The key which tells CIB seven's webclient how it reaches the engines. */
   static final String WEBCLIENT_BPM_PROVIDER = "cibseven.webclient.bpm.provider";
@@ -63,24 +71,24 @@ public class CibSevenWebappsEnvironmentPostProcessor implements EnvironmentPostP
       final ConfigurableEnvironment environment,
       final SpringApplication application) {
 
-    final var configured = environment.getProperty(CAMUNDA_BPM_ENABLED);
+    final var configured = environment.getProperty(ENGINE_ENABLED_KEY);
 
     if (Boolean.parseBoolean(configured)) {
 
       throw new IllegalStateException(
           """
               '%s' is set to true, but VanillaBP builds and owns the CIB seven engines. \
-              Camunda's engine auto-configuration would add a second engine on the same \
+              CIB seven's engine auto-configuration would add a second engine on the same \
               datasource, whose job executor would acquire the jobs of the first one. \
               Remove the property (the webapps do not need it) and configure the engine \
               at 'vanillabp.adapters.<id>.*' instead."""
-              .formatted(CAMUNDA_BPM_ENABLED));
+              .formatted(ENGINE_ENABLED_KEY));
 
     }
 
     final var defaults = new HashMap<String, Object>();
     if (configured == null) {
-      defaults.put(CAMUNDA_BPM_ENABLED, "false");
+      defaults.put(ENGINE_ENABLED_KEY, "false");
     }
 
     // The webclient's default provider talks to the engine REST API at
