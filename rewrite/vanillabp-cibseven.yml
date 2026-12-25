@@ -75,6 +75,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7NamesHidingATask
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenNamesHidingATask
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7ServiceLikeElement
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenServiceLikeElement
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7StandardLoops
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenStandardLoops
   - org.openrewrite.java.ChangeType:
@@ -321,8 +324,14 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7ItemsOfHeldVersionsTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenItemsOfHeldVersionsTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7ListenerNamedLikeAFormKeyTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenListenerNamedLikeAFormKeyTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7ListenersReportTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenListenersReportTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7MessageEventWiringTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenMessageEventWiringTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7MultiInstanceItemsTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenMultiInstanceItemsTest
