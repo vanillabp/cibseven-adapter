@@ -44,6 +44,13 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    # The token of the app, taken once at the start, lasts one hour, and the push and the pull
+    # request at the end need it. On 2026-12-20 Maven hung for two hours while it resolved
+    # dependencies, so the token was dead by the push and the night left no pull request. The
+    # runs on record took 24 minutes at the longest, so 45 minutes leaves room and still ends
+    # the job while its token is valid. A job which runs out of time fails with a clear
+    # message, and the next night tries again.
+    timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write
