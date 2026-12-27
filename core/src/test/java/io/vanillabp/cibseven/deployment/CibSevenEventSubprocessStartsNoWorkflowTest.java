@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import io.vanillabp.cibseven.ParseListeners;
 import io.vanillabp.cibseven.TestCollaborators;
 import io.vanillabp.cibseven.wiring.CibSevenAsyncBpmnParseListener;
 import io.vanillabp.cibseven.wiring.CibSevenTaskRegistry;
@@ -268,7 +269,7 @@ public class CibSevenEventSubprocessStartsNoWorkflowTest {
     final var configuration = new StandaloneInMemProcessEngineConfiguration();
     configuration.setProcessEngineName("event-subprocess-test");
     configuration.setJobExecutorActivate(false);
-    configuration.setCustomPreBPMNParseListeners(new java.util.ArrayList<>(List.of(parseListener)));
+    ParseListeners.before(configuration, parseListener);
     return configuration.buildProcessEngine();
 
   }
