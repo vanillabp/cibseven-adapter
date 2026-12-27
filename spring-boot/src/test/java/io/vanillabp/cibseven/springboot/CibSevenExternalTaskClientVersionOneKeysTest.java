@@ -93,7 +93,7 @@ public class CibSevenExternalTaskClientVersionOneKeysTest {
     final var message = messageFor(false, "camunda.bpm.client.base-url");
     Assertions.assertNotNull(message);
     Assertions.assertTrue(
-        message.contains("  - 'camunda.bpm.client.base-url': Add Camunda's starter "
+        message.contains("  - 'camunda.bpm.client.base-url': Add CIB seven's starter "
             + "cibseven-bpm-spring-boot-starter-external-task-client, which reads these keys, or remove the key."),
         message);
 

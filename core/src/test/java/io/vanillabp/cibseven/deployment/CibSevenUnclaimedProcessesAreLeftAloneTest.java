@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.cibseven.bpm.engine.ProcessEngine;
@@ -30,6 +29,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import io.vanillabp.cibseven.ParseListeners;
 import io.vanillabp.cibseven.TestCollaborators;
 import io.vanillabp.cibseven.wiring.CibSevenAsyncBpmnParseListener;
 import io.vanillabp.cibseven.wiring.CibSevenTaskCancellationListener;
@@ -132,14 +132,8 @@ public class CibSevenUnclaimedProcessesAreLeftAloneTest {
     configuration.setJdbcUrl("jdbc:h2:mem:unclaimed-%s;DB_CLOSE_DELAY=-1".formatted(System.nanoTime()));
     configuration.setJobExecutorActivate(false);
     configuration.setHistoryTimeToLive("P30D");
-    // a list the engine appends its own listeners to, so an immutable one breaks it
-    configuration
-        .setCustomPostBPMNParseListeners(
-            new ArrayList<>(
-                List
-                    .of(
-                        new CibSevenAsyncBpmnParseListener(
-                            cancellationListener, userTaskEventListener, kind -> startListener))));
+    ParseListeners.after(configuration, new CibSevenAsyncBpmnParseListener(
+        cancellationListener, userTaskEventListener, kind -> startListener));
     engine = configuration.buildProcessEngine();
 
     core = TestCollaborators.aCoreClaimingEveryProcess();

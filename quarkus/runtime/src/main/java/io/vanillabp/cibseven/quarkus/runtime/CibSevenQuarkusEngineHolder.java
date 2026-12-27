@@ -204,8 +204,8 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
     // an adapter id which may let its engine sleep needs the acquisition loop which asks
     // for the next due date. The executor itself installs that loop. Without the sleep it is
     // the executor the engine would build itself, apart from the class loader its jobs run
-    // with. The adapter builds it here, so that the
-    // keys of the job executor reach it before the engine starts it
+    // with. The adapter builds it here, so that the keys of the job executor reach it before
+    // the engine starts it
     final var jobExecutor = properties.sleepsUntilSomethingIsDue()
         ? new io.vanillabp.cibseven.engine.CibSevenSleepingJobExecutor(adapterId)
         : new io.vanillabp.cibseven.engine.CibSevenApplicationJobExecutor();
@@ -255,7 +255,7 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
       configuration.setDatabaseTablePrefix(properties.getTablePrefix());
     }
 
-    // the engine plugins. This is how a serialization dataformat (camunda-xstream, SPIN)
+    // the engine plugins. This is how a serialization dataformat such as SPIN
     // reaches an embedded engine. There are two ways in. One is the configuration per
     // adapter id ('vanillabp.adapters.<id>.engine-plugins'), whose properties Camunda
     // applies itself. The other is a CDI bean, which applies to every engine this
