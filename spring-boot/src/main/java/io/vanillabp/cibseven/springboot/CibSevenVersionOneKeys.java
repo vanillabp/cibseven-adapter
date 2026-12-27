@@ -321,7 +321,7 @@ final class CibSevenVersionOneKeys {
               "webapp", "Add the module cibseven-adapter-spring-boot-webapps, which serves the web "
                   + "applications and reads these keys, or remove the key."),
           new Rule(
-              "client", "Add Camunda's starter cibseven-bpm-spring-boot-starter-external-task-client, which reads "
+              "client", "Add CIB seven's starter cibseven-bpm-spring-boot-starter-external-task-client, which reads "
                   + "these keys, or remove the key."),
           new Rule(
               "enabled", "VanillaBP builds an engine for every adapter id of type cibseven. "

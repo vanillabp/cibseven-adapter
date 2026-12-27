@@ -188,7 +188,9 @@ By hand it goes like this:
      `org/camunda/`, a jar name. CIB seven kept `camunda.bpm.*`, `/camunda`, `camunda-admin` and
      the `camunda:` namespace, so those stay;
    - a plugin or library which is built against Camunda's packages, such as `camunda-xstream`. It
-     does not run on CIB seven, so it must not be the example in a message;
+     does not run on CIB seven, so it must not be the example in a message. The recipe already puts
+     SPIN in its place in the known sentences. A new wording may need a new rule there, which is
+     better than a fix on `main`;
    - a new use of the deployment source, which carries the adapter type (decision 7 in the
      repository's DECISIONS.md);
    - a new engine setting, or a new engine component with tables of its own. CIB seven changed the

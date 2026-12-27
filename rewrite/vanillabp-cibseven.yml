@@ -19,7 +19,7 @@
 #
 # What stays as it is: the BPMN namespace 'http://camunda.org/schema/1.0/bpmn' and every
 # 'camunda:' attribute, because CIB seven reads only that namespace. The FEEL engine
-# 'org.camunda.feel'. 'org.camunda.xstream', a plugin which no CIB seven build exists for.
+# 'org.camunda.feel'.
 # The key 'camunda.bpm.enabled' and the path '/camunda' of the web applications, because
 # CIB seven kept both.
 #
@@ -1096,6 +1096,7 @@ recipeList:
   - io.vanillabp.cibseven.EngineNames
   - io.vanillabp.cibseven.CibSevenVersion
   - io.vanillabp.cibseven.Camunda7NamesInText
+  - io.vanillabp.cibseven.TheDataformatOfTheExamples
   - io.vanillabp.cibseven.DecisionsOfTheCamunda7Adapter
   - io.vanillabp.cibseven.TheTestModelsWithAScriptOpenItsLanguage
 ---
@@ -1354,6 +1355,95 @@ recipeList:
       caseSensitive: true
       regex: true
       filePattern: '**/engine-extension-keys/application.yaml'
+  # The message about a left-over key of the external task client. The starter it asks for is CIB
+  # seven's by now, so its owner goes along. Everything else these two files say about Camunda's
+  # starter is about version 1 and stays.
+  - org.openrewrite.text.FindAndReplace:
+      find: 'Add Camunda''s starter '
+      replace: 'Add CIB seven''s starter '
+      caseSensitive: true
+      filePattern: '**/*VersionOneKeys.java;**/*ExternalTaskClientVersionOneKeysTest.java'
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.vanillabp.cibseven.TheDataformatOfTheExamples
+displayName: The examples of a dataformat name SPIN
+description: >-
+  The Camunda 7 adapter names camunda-xstream next to SPIN where it explains the engine plugins
+  and the serialization format. camunda-xstream is built against Camunda's packages and does not
+  run on CIB seven, so it must not be an example in a comment or in a message here. The tests keep
+  'application/xstream': there it is only a name which is passed on.
+recipeList:
+  # The message about a plugin class which is not on the classpath. $1 is the line break of the
+  # text block.
+  - org.openrewrite.text.FindAndReplace:
+      find: '\(e\.g\. ''org\.camunda:camunda-xstream'' (\\\n +)for ''org\.camunda\.xstream\.ProcessEnginePlugin''\)'
+      replace: '(e.g. $1''org.cibseven.bpm:cibseven-engine-plugin-spin'' for $1''org.cibseven.spin.plugin.impl.SpinProcessEnginePlugin'')'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  # The YAML example. SPIN's plugin needs no properties, so they go.
+  - org.openrewrite.text.FindAndReplace:
+      find: '( \* +)xstream:(\n \* +plugin-class: )org\.camunda\.xstream\.ProcessEnginePlugin\n \* +properties:(?:\n \* {13}\S[^\n]*)+'
+      replace: '$1spin:$2org.cibseven.spin.plugin.impl.SpinProcessEnginePlugin'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: 'org.camunda.xstream.ProcessEnginePlugin'
+      replace: 'org.cibseven.spin.plugin.impl.SpinProcessEnginePlugin'
+      caseSensitive: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: 'serialization-format: application/xstream'
+      replace: 'serialization-format: application/json'
+      caseSensitive: true
+      filePattern: '**/src/main/java/**/*.java'
+  # The sentences. A comment may break the line inside them.
+  - org.openrewrite.text.FindAndReplace:
+      find: 'a dataformat(\n \* )\(camunda-xstream, SPIN\) or any other Camunda plugin gets into an embedded engine which\n \* VanillaBP builds:'
+      replace: 'a dataformat such as$1SPIN, or any other CIB seven plugin, gets into an embedded engine which VanillaBP builds:'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: 'dataformat \(camunda-xstream,(\s+(?:\*\s+)?)SPIN\)'
+      replace: 'dataformat such as$1SPIN'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: ', as camunda-xstream does on Spring Boot.'
+      replace: '.'
+      caseSensitive: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: '(\(the SPIN JSON dataformat\)) or\s+(?:\*\s+)?(?:<code>|\{@code )application/xstream(?:</code>|\})\s+(?:\*\s+)?\(camunda-xstream\)\.'
+      replace: '$1.'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: '(for the SPIN JSON dataformat) or\s+\*\s+<code>application/xstream</code> for\s+\*\s+<a href="[^"]*">camunda-xstream</a>\.'
+      replace: '$1.'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: '(\(the SPIN JSON dataformat\)),\s+\*\s+<code>application/xstream</code>\s+\*\s+\(<a href="[^"]*">camunda-xstream</a>\) or any'
+      replace: '$1 or any'
+      caseSensitive: true
+      regex: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: '''application/json'', camunda-xstream for ''application/xstream'')'
+      replace: '''application/json'')'
+      caseSensitive: true
+      filePattern: '**/src/main/java/**/*.java'
+  - org.openrewrite.text.FindAndReplace:
+      find: '''application/json'' or ''application/xstream'''
+      replace: '''application/json'''
+      caseSensitive: true
+      filePattern: '**/src/main/resources/META-INF/additional-spring-configuration-metadata.json'
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: io.vanillabp.cibseven.DecisionsOfTheCamunda7Adapter
