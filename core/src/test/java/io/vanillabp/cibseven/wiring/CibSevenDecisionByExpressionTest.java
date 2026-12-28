@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import io.vanillabp.cibseven.ParseListeners;
 import io.vanillabp.cibseven.RecordingScoping;
 import io.vanillabp.integration.adapter.spi.DmnDecisionIds;
 import io.vanillabp.integration.adapter.spi.NameClashAvoidance;
@@ -89,14 +90,8 @@ public class CibSevenDecisionByExpressionTest {
     // application serves no task of this model, so the registry stays empty
     final var taskRegistry = new CibSevenTaskRegistry();
     final var invoker = mock(io.vanillabp.integration.adapter.spi.workflowtask.WorkflowTaskInvoker.class);
-    configuration
-        .setCustomPostBPMNParseListeners(
-            // the engine appends its own listeners to this list, so an immutable one breaks
-            new java.util.ArrayList<>(
-                java.util.List
-                    .of(
-                        new CibSevenAsyncBpmnParseListener(
-                            new CibSevenTaskCancellationListener(invoker, taskRegistry), new CibSevenUserTaskEventListener(invoker, taskRegistry)))));
+    ParseListeners.after(configuration, new CibSevenAsyncBpmnParseListener(
+        new CibSevenTaskCancellationListener(invoker, taskRegistry), new CibSevenUserTaskEventListener(invoker, taskRegistry)));
     engine = configuration.buildProcessEngine();
 
   }

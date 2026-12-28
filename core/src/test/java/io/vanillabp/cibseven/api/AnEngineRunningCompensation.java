@@ -7,6 +7,7 @@ import org.cibseven.bpm.engine.impl.cfg.StandaloneProcessEngineConfiguration;
 import org.cibseven.bpm.engine.impl.persistence.entity.JobEntity;
 import org.h2.jdbcx.JdbcDataSource;
 
+import io.vanillabp.cibseven.ParseListeners;
 import io.vanillabp.cibseven.wiring.CibSevenAsyncBpmnParseListener;
 import io.vanillabp.cibseven.wiring.CibSevenTaskCancellationListener;
 import io.vanillabp.cibseven.wiring.CibSevenTaskRegistry;
@@ -47,12 +48,9 @@ final class AnEngineRunningCompensation implements AutoCloseable {
       // a process alone which this application did not deploy
       final var registry = new CibSevenTaskRegistry();
       registry.registerProcess("compensation", BPMN_PROCESS_ID, BPMN_PROCESS_ID);
-      final var parseListeners = new java.util.ArrayList<org.cibseven.bpm.engine.impl.bpmn.parser.BpmnParseListener>();
-      parseListeners
-          .add(
-              new CibSevenAsyncBpmnParseListener(
-                  new CibSevenTaskCancellationListener(null, registry), new CibSevenUserTaskEventListener(null, registry)));
-      configuration.setCustomPostBPMNParseListeners(parseListeners);
+      ParseListeners.after(configuration,
+          new CibSevenAsyncBpmnParseListener(
+              new CibSevenTaskCancellationListener(null, registry), new CibSevenUserTaskEventListener(null, registry)));
     }
     this.processEngine = configuration.buildProcessEngine();
     processEngine

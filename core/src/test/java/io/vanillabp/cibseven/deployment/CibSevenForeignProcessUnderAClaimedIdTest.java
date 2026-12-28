@@ -12,8 +12,6 @@ import static org.mockito.Mockito.verify;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.cibseven.bpm.engine.ProcessEngine;
 import org.cibseven.bpm.engine.delegate.ExecutionListener;
@@ -28,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import io.vanillabp.cibseven.ParseListeners;
 import io.vanillabp.cibseven.TestCollaborators;
 import io.vanillabp.cibseven.wiring.CibSevenAsyncBpmnParseListener;
 import io.vanillabp.cibseven.wiring.CibSevenBpmsInitiatedStartListener;
@@ -104,8 +103,7 @@ public class CibSevenForeignProcessUnderAClaimedIdTest {
     final var cancellations = new CibSevenTaskCancellationListener(invoker, registry);
     final var userTaskEvents = new CibSevenUserTaskEventListener(invoker, registry);
     final var parseListener = new CibSevenAsyncBpmnParseListener(cancellations, userTaskEvents, startListeners);
-    // a list the engine appends its own listeners to, so an immutable one breaks it
-    configuration.setCustomPostBPMNParseListeners(new ArrayList<>(List.of(parseListener)));
+    ParseListeners.after(configuration, parseListener);
     engine = configuration.buildProcessEngine();
 
     final var service = new CibSevenDeploymentService(

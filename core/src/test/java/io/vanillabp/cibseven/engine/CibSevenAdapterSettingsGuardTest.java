@@ -14,7 +14,6 @@ import java.util.List;
 import org.cibseven.bpm.engine.ProcessEngine;
 import org.cibseven.bpm.engine.ProcessEngines;
 import org.cibseven.bpm.engine.impl.bpmn.parser.AbstractBpmnParseListener;
-import org.cibseven.bpm.engine.impl.bpmn.parser.BpmnParseListener;
 import org.cibseven.bpm.engine.impl.cfg.AbstractProcessEnginePlugin;
 import org.cibseven.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
 import org.cibseven.bpm.engine.impl.cfg.ProcessEnginePlugin;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import io.vanillabp.cibseven.ParseListeners;
 import io.vanillabp.integration.test.utils.CapturedOutput;
 import io.vanillabp.integration.test.utils.SuppressOutputExtension;
 
@@ -154,9 +154,8 @@ public class CibSevenAdapterSettingsGuardTest {
     // what the adapter sets on both platforms
     configuration.setIdGenerator(new StrongUuidGenerator());
     configuration.setJobExecutorDeploymentAware(true);
-    configuration
-        .setCustomPreBPMNParseListeners(new ArrayList<>(List.<BpmnParseListener>of(new AbstractBpmnParseListener() {
-        })));
+    ParseListeners.before(configuration, new AbstractBpmnParseListener() {
+    });
     configuration
         .getProcessEnginePlugins()
         .addAll(List.of(plugins));
