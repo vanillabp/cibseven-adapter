@@ -83,7 +83,7 @@ public class CibSevenExpressionHardeningIT {
 
   /**
    * Evaluates an expression with the expression manager the adapter gave the engine, the one
-   * which also resolves Spring beans and task definitions.
+   * which also resolves task definitions, and Spring beans where a key allows it.
    */
   private static Object evaluate(
       final ProcessEngine engine,
@@ -156,6 +156,42 @@ public class CibSevenExpressionHardeningIT {
                     .map(entry -> "-"
                         + entry)
                     .toList())));
+
+  }
+
+  @Test
+  @DisplayName("The key for Spring beans opens the beans, and the deny list still holds for what they are")
+  public void theDenyListHoldsForBeansAsWell() {
+
+    withApplication("c7-hardening-beans", engine -> {
+      assertEquals(Boolean.TRUE, evaluate(engine, "${repeatedDeliveryProbe.handlerInvocations() == 0}"),
+          "a bean of the application is reached");
+
+      // the deny list looks at the object an expression meets, whatever name led there
+      final var denied = assertThrows(RuntimeException.class,
+          () -> evaluate(engine, "${CibSeven_ProcessEngine_c7.runtimeService != null}"));
+      assertTrue(messagesOf(denied).contains("denied by deniedExpressionAccess entry"), () -> messagesOf(denied));
+
+      // but a single service of the engine is a bean like any other, and no entry names its type
+      assertEquals(Boolean.TRUE, evaluate(engine, "${CibSeven_RuntimeService_c7 != null}"));
+    }, "--vanillabp.adapters.c7.beans-in-expressions=true");
+
+  }
+
+  @Test
+  @DisplayName("Switching the hardening off does not open the beans")
+  public void withoutTheHardeningTheBeansStayClosed() {
+
+    final var failure = assertThrows(RuntimeException.class,
+        () -> withApplication("c7-hardening-off", engine -> {
+        },
+            "--vanillabp.adapters.c7.expression-hardening-mode=off",
+            "--spring.profiles.active=bean-expression",
+            "--vanillabp.workflow-modules.c7-it.adapters.c7.resources-location=classpath*:c7-it/bean-expression/v1"));
+
+    assertTrue(messagesOf(failure).contains("names the bean 'visitorsBook'"), () -> messagesOf(failure));
+    assertTrue(messagesOf(failure).contains("'vanillabp.adapters.c7.beans-in-expressions: true'"),
+        () -> messagesOf(failure));
 
   }
 
