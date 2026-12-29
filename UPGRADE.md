@@ -13,6 +13,11 @@ VanillaBP 1 had no adapter for CIB seven, so there is nothing to upgrade from in
   applications move with `camunda.bpm.webapp.legacy-application-path`. The
   [wiki page Web applications](https://github.com/vanillabp/cibseven-adapter/wiki/Web-applications)
   has the details.
+- An application which comes from version 2.0 of this adapter and names Spring beans in the
+  expressions of its models needs the key `vanillabp.adapters.<id>.beans-in-expressions: true` from
+  2.1 on. The start ends for such a model and names the key. Read
+  [the section about it](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#from-21-on-an-expression-does-not-reach-your-spring-beans)
+  in the guide of the Camunda 7 adapter, above all if workflows are running.
 - An application which moves from Camunda 7 to CIB seven reads
   [Migrating from Camunda 7](./README.md#migrating-from-camunda-7) in the README.
 

@@ -150,9 +150,11 @@ The keys are the ones of the Camunda 7 adapter, at `vanillabp.adapters.<id>.*`, 
 after the setters of the engine configuration, which CIB seven kept:
 `database-schema-update`, `history-time-to-live`, `data-source-name`, `table-prefix`,
 `serialization-format`, `engine-plugins`, `tenant-id`, `accept-unscoped-identifiers`,
-`allow-listeners`, `sleep-until-something-is-due`, `db-metrics-reporting`,
-`dmn-feel-legacy-behavior`, `history-level`, `allow-plugins-to-change-adapter-settings` and the
-block `job-executor`, which sizes the thread pool of the job executor and says how it fetches jobs. The
+`allow-listeners`, `beans-in-expressions` (Spring Boot only), `sleep-until-something-is-due`,
+`db-metrics-reporting`, `dmn-feel-legacy-behavior`, `history-level`,
+`allow-plugins-to-change-adapter-settings`, the block `history-cleanup`, which says when the engine
+deletes old history, and the block `job-executor`, which sizes the thread pool of the job executor and
+says how it fetches jobs. The
 [README of the Camunda 7 adapter](https://github.com/vanillabp/camunda7-adapter#configuration)
 describes each of them. The adapter reads none of CIB seven's own keys (`camunda.bpm.*`,
 `quarkus.cibseven.*`), because it does not use CIB seven's starter or extension.
@@ -217,6 +219,13 @@ DECISIONS.md). So under the defaults:
 - A task query or a filter may hold no expression. The module `cibseven-adapter-spring-boot-webapps`
   allows the engine's list (`${currentUser()}`, `${now()}` and a few more), because its tasklist
   writes them. A key which the application sets wins, also an empty list.
+
+`beans-in-expressions` closes one more way, on Spring Boot: under its default an expression reaches no
+Spring bean. That key and the ones above do not depend on each other. With `beans-in-expressions: true`
+the deny list still holds for whatever object an expression meets, so the bean with the engine itself
+stays closed. A bean with one service of the engine, such as `RuntimeService`, is a bean like any other
+and becomes reachable. A script reaches the beans as well, but only where `execution-allow-list` names
+its language. `CibSevenExpressionHardeningIT` tests how the keys work together.
 
 An engine plugin may not change these settings. It ends the start like a change to any other
 setting the adapter sets, unless `allow-plugins-to-change-adapter-settings` is `true`.
