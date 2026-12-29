@@ -249,6 +249,9 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
     configuration
         .setHistoryTimeToLive(io.vanillabp.cibseven.engine.CibSevenHistoryTimeToLive
             .forTheEngine(properties.getHistoryTimeToLive()));
+    // the time to live only says from when on history may go. The engine deletes it in a job,
+    // and it creates that job only where a window is configured
+    io.vanillabp.cibseven.engine.CibSevenHistoryCleanup.applyTo(configuration, properties.getHistoryCleanup());
     // nested values shared by a workflow aggregate become object variables. The
     // application chooses the format they are stored in. It is configured once at the
     // adapter and applied to the engine here, so nobody has to touch the engine
@@ -337,6 +340,9 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
           properties, e);
       throw e;
     }
+    io.vanillabp.cibseven.engine.CibSevenHistoryCleanup
+        .whyNothingIsDeleted(adapterId, configuration)
+        .ifPresent(log::info);
     this.jobExecutorLifecycle = new CibSevenJobExecutorLifecycle(
         adapterId, ((ProcessEngineConfigurationImpl) processEngine.getProcessEngineConfiguration()).getJobExecutor());
 
