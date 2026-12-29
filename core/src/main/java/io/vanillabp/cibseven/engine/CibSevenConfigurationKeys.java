@@ -58,6 +58,12 @@ public final class CibSevenConfigurationKeys {
       job-executor.prefer-timer-jobs
       job-executor.priority-range-min
       job-executor.priority-range-max
+      modeler-enabled
+      expression-hardening-mode
+      execution-allow-list
+      denied-expression-access
+      filter-expression-whitelist-enabled
+      allowed-filter-expressions
       """
       .lines()
       .toArray(String[]::new);
