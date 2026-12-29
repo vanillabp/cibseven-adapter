@@ -17,11 +17,13 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import io.vanillabp.cibseven.deployment.CibSevenDeploymentService;
 import io.vanillabp.cibseven.engine.CibSevenAdditionalSettings;
+import io.vanillabp.cibseven.engine.CibSevenConfigurationKeys;
 import io.vanillabp.cibseven.engine.CibSevenEngineProperties;
 import io.vanillabp.cibseven.engine.CibSevenInstanceIdentity;
 import io.vanillabp.cibseven.processservice.CibSevenProcessService;
 import io.vanillabp.cibseven.springboot.engine.CibSevenEngineHolder;
 import io.vanillabp.integration.adapter.AdapterBeanRegistrarSupport;
+import io.vanillabp.integration.adapter.spi.AdapterConfigurationKeys;
 import io.vanillabp.integration.adapter.spi.workflowtask.WorkflowTaskInvoker;
 import io.vanillabp.integration.config.EmptySections;
 
@@ -97,15 +99,14 @@ public class CibSevenAdapterBeanRegistrar implements BeanRegistrar {
           whereTheSwitchIsSetAsConfiguration(environment));
     }
 
-    // a key of this adapter below an id of another type is bound by the overlay, so the
-    // platform counts it as read. Nothing reads it there, so it ends the start
-    if (!cibsevenAdapterIds.isEmpty()) {
-      registry.registerBean(
-          "CibSeven_KeysBelowOtherAdaptersCheck",
-          CibSevenKeysBelowOtherAdaptersCheck.class,
-          spec -> spec.supplier(supplierContext -> new CibSevenKeysBelowOtherAdaptersCheck(
-              cibsevenAdapterIds, environment)));
-    }
+    // which keys this adapter reads. The platform ends the start for one of them below the id
+    // of another adapter type, also where no id has this type
+    final var keysOfThisAdapter = CibSevenConfigurationKeys
+        .with(CibSevenAdditionalSettings.namesOf(CibSevenAdditionalSettings.load(applicationClassLoader())));
+    registry.registerBean(
+        "CibSeven_ConfigurationKeys",
+        AdapterConfigurationKeys.class,
+        spec -> spec.supplier(supplierContext -> keysOfThisAdapter));
 
     cibsevenAdapterIds
         .forEach(adapterId -> {
@@ -226,9 +227,16 @@ public class CibSevenAdapterBeanRegistrar implements BeanRegistrar {
                         workflowModuleId,
                         bpmnProcessId) -> deploymentOverlay
                             .allowListenersFor(adapterId, workflowModuleId, bpmnProcessId));
-                // a Spring bean named like a task definition takes the expression away
-                // from the method. The startup check asks the context the engine asks
-                deploymentService.setClassOfTheBeanNamed(engine::classOfTheBeanNamed);
+                // either the engine resolves Spring beans, and one named like a task definition
+                // takes the expression away from the method. Or it does not, and a model which
+                // names a bean cannot run. The startup checks ask the context the engine asks
+                if (deploymentOverlay
+                    .enginePropertiesFor(adapterId)
+                    .isBeansInExpressions()) {
+                  deploymentService.setClassOfTheBeanNamed(engine::classOfTheBeanNamed);
+                } else {
+                  deploymentService.setClassOfTheBeanOutOfReach(engine::classOfTheBeanNamed);
+                }
                 // a key at a level which does not read it would change nothing in silence
                 io.vanillabp.cibseven.wiring.CibSevenListeners.refuseKeysSetAtTaskLevel(
                     adapterId,

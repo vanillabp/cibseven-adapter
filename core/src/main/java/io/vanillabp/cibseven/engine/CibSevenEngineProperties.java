@@ -53,10 +53,16 @@ package io.vanillabp.cibseven.engine;
  *   <li><code>job-executor.*</code> - OPTIONAL. The thread pool of the job executor, and how it
  *       fetches, locks and orders jobs. Every default is what the adapter did before these keys
  *       existed, see {@link CibSevenJobExecutorProperties}.</li>
+ *   <li><code>history-cleanup.*</code> - OPTIONAL. When the engine deletes the history whose time
+ *       to live is over. Without a window it never does, as in version 1. See
+ *       {@link CibSevenHistoryCleanupProperties}.</li>
  *   <li><code>allow-listeners</code> - OPTIONAL. Whether <code>@WorkflowTask</code> methods
  *       serve the execution listeners somebody MODELLED. It is resolvable per workflow
  *       module and workflow. Default <code>false</code>, see
  *       {@link io.vanillabp.cibseven.wiring.CibSevenAllowListenersResolver}.</li>
+ *   <li><code>beans-in-expressions</code> - OPTIONAL, on Spring Boot only. Whether an
+ *       expression in a model reaches the Spring beans of the application. Default
+ *       <code>false</code>: a model which names a bean does not deploy.</li>
  *   <li><code>db-metrics-reporting</code> - OPTIONAL. Whether the engine's metrics
  *       reporter writes its counters to the database every 900 seconds. Unset means
  *       the opposite of the sleep. So an engine which may sleep is not woken by its own
@@ -167,6 +173,17 @@ public class CibSevenEngineProperties {
   private boolean allowListeners = false;
 
   /**
+   * Whether an expression in a model reaches the Spring beans of the application, such as
+   * <code>${mailService.send(execution)}</code>. Default <code>false</code>: a model which names
+   * a bean does not deploy, and the message names the element, the bean and this key. VanillaBP
+   * itself needs no bean in an expression, and a model which names one runs on this engine only.
+   * <p>
+   * There is only this adapter level. One expression manager serves the whole engine. Quarkus has
+   * no such key, because its beans were never reachable from an expression.
+   */
+  private boolean beansInExpressions = false;
+
+  /**
    * Whether this adapter id's job executor waits until the next job is due, instead of
    * polling. Think of an application which waits for a timer most of its life, on a
    * database billed by active use. It pays for every poll. A due date answers exactly the
@@ -220,6 +237,13 @@ public class CibSevenEngineProperties {
    * module of the adapter id.
    */
   private CibSevenJobExecutorProperties jobExecutor = new CibSevenJobExecutorProperties();
+
+  /**
+   * When the engine deletes the history whose time to live is over, below
+   * <code>history-cleanup</code>. There is only this adapter level, because one job of the engine
+   * cleans up for every workflow module of the adapter id.
+   */
+  private CibSevenHistoryCleanupProperties historyCleanup = new CibSevenHistoryCleanupProperties();
 
   /**
    * What the engine does to its schema on boot, e.g. <code>true</code>,
@@ -435,6 +459,25 @@ public class CibSevenEngineProperties {
   }
 
   /**
+   * Whether an expression in a model reaches the Spring beans of the application.
+   *
+   * @return Whether the engine resolves beans
+   */
+  public boolean isBeansInExpressions() {
+    return beansInExpressions;
+  }
+
+  /**
+   * Whether an expression in a model reaches the Spring beans of the application.
+   *
+   * @param beansInExpressions Whether the engine resolves beans
+   */
+  public void setBeansInExpressions(
+      final boolean beansInExpressions) {
+    this.beansInExpressions = beansInExpressions;
+  }
+
+  /**
    * Whether this adapter id's job executor waits for the next job to fall due instead
    * of polling for it.
    *
@@ -531,6 +574,27 @@ public class CibSevenEngineProperties {
     this.jobExecutor = jobExecutor == null
         ? new CibSevenJobExecutorProperties()
         : jobExecutor;
+  }
+
+  /**
+   * When the engine deletes the history whose time to live is over.
+   *
+   * @return The keys, never <code>null</code>
+   */
+  public CibSevenHistoryCleanupProperties getHistoryCleanup() {
+    return historyCleanup;
+  }
+
+  /**
+   * When the engine deletes the history whose time to live is over. <code>null</code> means never.
+   *
+   * @param historyCleanup The keys Spring Boot bound, may be <code>null</code>
+   */
+  public void setHistoryCleanup(
+      final CibSevenHistoryCleanupProperties historyCleanup) {
+    this.historyCleanup = historyCleanup == null
+        ? new CibSevenHistoryCleanupProperties()
+        : historyCleanup;
   }
 
   /**

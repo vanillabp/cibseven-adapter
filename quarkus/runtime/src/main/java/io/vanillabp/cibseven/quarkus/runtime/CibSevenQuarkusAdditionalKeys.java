@@ -1,8 +1,5 @@
 package io.vanillabp.cibseven.quarkus.runtime;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -12,7 +9,6 @@ import io.quarkus.runtime.configuration.ConfigBuilder;
 import io.smallrye.config.SmallRyeConfigBuilder;
 import io.vanillabp.cibseven.engine.CibSevenAdditionalKeys;
 import io.vanillabp.cibseven.engine.CibSevenAdditionalSettings;
-import io.vanillabp.cibseven.engine.CibSevenKeysBelowOtherAdapters;
 
 /**
  * Reads the {@link CibSevenAdditionalKeys} on Quarkus, and makes the check for unknown keys
@@ -31,9 +27,9 @@ import io.vanillabp.cibseven.engine.CibSevenKeysBelowOtherAdapters;
  * {@code CibSevenAdditionalKeysUnknownCheckTest}. Decision 72 in the Camunda 7 adapter's DECISIONS.md
  * says why a fork declares keys this way.
  * <p>
- * The pattern holds for every adapter id, whatever its type. So
- * {@link #endTheStartOnKeysOfOtherAdapters} ends the start where a declared key stands below an
- * adapter id which is no CIB seven adapter, as the check of Spring Boot does.
+ * The pattern holds for every adapter id, whatever its type. The declared keys are part of
+ * {@code CibSevenConfigurationKeys}, so the platform ends the start where one stands below the id
+ * of another adapter type.
  */
 public final class CibSevenQuarkusAdditionalKeys implements ConfigBuilder {
 
@@ -79,38 +75,6 @@ public final class CibSevenQuarkusAdditionalKeys implements ConfigBuilder {
   }
 
   /**
-   * Ends the start where a declared key stands below an adapter id which is not of the type
-   * <code>cibseven</code>. Nothing reads it there, and the check for unknown keys does not see
-   * it, because the pattern of {@link #configBuilder} covers every adapter id.
-   *
-   * @param cibsevenAdapterIds The ids of the configured adapters of type <code>cibseven</code>
-   * @param propertyNames Every property name the configuration knows
-   * @throws IllegalStateException Naming every such key and where to write it instead
-   */
-  static void endTheStartOnKeysOfOtherAdapters(
-      final Collection<String> cibsevenAdapterIds,
-      final Iterable<String> propertyNames) {
-
-    final var names = declaredNames();
-    if (names.isEmpty()) {
-      return;
-    }
-    final var findings = new ArrayList<String>();
-    for (final var propertyName : propertyNames) {
-      final var adapterAndName = adapterAndNameOf(propertyName);
-      if ((adapterAndName != null) && names.contains(adapterAndName.get(1)) && !cibsevenAdapterIds
-          .contains(adapterAndName.get(0))) {
-        findings.add(CibSevenKeysBelowOtherAdapters.finding(propertyName, adapterAndName.get(0)));
-      }
-    }
-    if (findings.isEmpty()) {
-      return;
-    }
-    throw CibSevenKeysBelowOtherAdapters.refusal(findings, cibsevenAdapterIds);
-
-  }
-
-  /**
    * The keys of the engine's Quarkus extension which the declared keys replace.
    *
    * @return For each replaced key below <code>quarkus.&lt;name&gt;.</code> the name of the key
@@ -122,45 +86,10 @@ public final class CibSevenQuarkusAdditionalKeys implements ConfigBuilder {
 
   }
 
-  private static Set<String> declaredNames() {
+  /** The names of the keys a fork declares, below an adapter id. */
+  static Set<String> declaredNames() {
 
     return CibSevenAdditionalSettings.namesOf(CibSevenAdditionalSettings.load(classLoader()));
-
-  }
-
-  /**
-   * The adapter id and the rest of a key below <code>vanillabp.adapters</code>. An id which holds
-   * a dot is written in quotes.
-   *
-   * @return The id and the rest, or <code>null</code> for any other key
-   */
-  private static List<String> adapterAndNameOf(
-      final String propertyName) {
-
-    final var prefix = "vanillabp.adapters.";
-    if ((propertyName == null) || !propertyName.startsWith(prefix)) {
-      return null;
-    }
-    final var rest = propertyName.substring(prefix.length());
-    final int end;
-    final String adapterId;
-    if (rest.startsWith("\"")) {
-      end = rest.indexOf('"', 1);
-      if (end < 0) {
-        return null;
-      }
-      adapterId = rest.substring(1, end);
-    } else {
-      end = rest.indexOf('.') - 1;
-      if (end < 0) {
-        return null;
-      }
-      adapterId = rest.substring(0, end + 1);
-    }
-    if ((end + 2) >= rest.length() || rest.charAt(end + 1) != '.') {
-      return null;
-    }
-    return List.of(adapterId, rest.substring(end + 2));
 
   }
 
