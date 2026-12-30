@@ -10,7 +10,7 @@ import jakarta.el.ELResolver;
  * The engine's default (JUEL) expression manager, extended by VanillaBP's
  * {@link CibSevenTaskELResolver}. It is used on platforms without a bean-aware
  * expression manager, which is Quarkus. The Spring Boot module extends Camunda's
- * {@code SpringExpressionManager} the same way, so Spring beans stay resolvable in EL.
+ * {@code SpringExpressionManager} the same way, and a key there makes Spring beans resolvable.
  */
 public class CibSevenTaskExpressionManager extends JuelExpressionManager {
 

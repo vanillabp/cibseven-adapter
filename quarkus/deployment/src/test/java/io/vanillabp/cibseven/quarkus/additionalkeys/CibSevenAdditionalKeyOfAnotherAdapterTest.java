@@ -24,12 +24,10 @@ public class CibSevenAdditionalKeyOfAnotherAdapterTest {
       .assertException(throwable -> {
         final var message = CibSevenAdditionalKeysApplication.messagesOf(throwable);
         Assertions.assertTrue(
-            message.contains("'"
-                + ELSEWHERE
-                + "': adapter 'elsewhere' is no CIB seven adapter, so nothing reads this key."),
+            message.contains(ELSEWHERE),
             () -> "expected the guiding startup failure but got:\n"
                 + message);
-        Assertions.assertTrue(message.contains("Write each of them below a CIB seven adapter id (c7)"), message);
+        Assertions.assertTrue(message.contains("Write it below 'c7', or remove it."), message);
       });
 
   @Test

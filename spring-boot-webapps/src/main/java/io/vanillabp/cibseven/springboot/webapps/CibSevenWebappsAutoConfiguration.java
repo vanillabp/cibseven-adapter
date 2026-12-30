@@ -8,8 +8,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
+import io.vanillabp.cibseven.CibSevenAdapter;
 import io.vanillabp.cibseven.springboot.engine.CibSevenEngineHolder;
 import io.vanillabp.cibseven.springboot.processservice.CibSevenProcessServiceConfiguration;
+import io.vanillabp.integration.adapter.spi.AdapterConfigurationKeys;
 
 /**
  * Serves CIB seven's web applications against the engines VanillaBP built. Which of them,
@@ -74,6 +76,29 @@ public class CibSevenWebappsAutoConfiguration {
       final io.vanillabp.cibseven.springboot.VanillaBpCibSevenProperties properties) {
 
     return new CibSevenWebappsFilterExpressions(properties);
+
+  }
+
+  /**
+   * Names the keys this module reads. They are added to the ones of the adapter, so the platform
+   * knows which adapter type reads them.
+   *
+   * @return The keys below <code>webapps</code>
+   */
+  @Bean
+  public static AdapterConfigurationKeys vanillaBpCibSevenWebappsConfigurationKeys() {
+
+    return AdapterConfigurationKeys
+        .of(
+            CibSevenAdapter.ADAPTER_TYPE,
+            AdapterConfigurationKeys
+                .atTheAdapter(
+                    "webapps.enabled",
+                    "webapps.admin-user.id",
+                    "webapps.admin-user.password",
+                    "webapps.admin-user.first-name",
+                    "webapps.admin-user.last-name",
+                    "webapps.admin-user.email"));
 
   }
 
