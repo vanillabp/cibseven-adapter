@@ -389,6 +389,8 @@ public class CibSevenEngineHolder implements CibSevenWorkflowProcessingLifecycle
               processDefinitionKey) -> workflowEndedHandlerExists(tenantId, processDefinitionKey));
     }
     configuration.setCustomPreBPMNParseListeners(new java.util.ArrayList<>(java.util.List.of(parseListener)));
+    // the flags which the parse listener sets on a compensation handler count only with this
+    io.vanillabp.cibseven.wiring.CibSevenCompensationHandlerJobs.applyTo(configuration, taskRegistry);
     configuration.setProcessEngineName("vanillabp-cibseven-%s".formatted(adapterId));
     configuration.setDataSource(dataSource);
     configuration.setTransactionManager(transactionManager);
@@ -740,7 +742,7 @@ public class CibSevenEngineHolder implements CibSevenWorkflowProcessingLifecycle
     if (taskExecutor != null) {
       taskExecutor.shutdown();
     }
-    log.info("CibSeven[{}]: engine closed", adapterId);
+    log.debug("CibSeven[{}]: engine closed", adapterId);
 
   }
 

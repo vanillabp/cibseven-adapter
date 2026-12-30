@@ -7,13 +7,15 @@ import org.cibseven.bpm.engine.delegate.TaskListener;
 import org.cibseven.bpm.engine.impl.persistence.entity.ExecutionEntity;
 
 import io.vanillabp.cibseven.api.CibSevenMultiInstances;
+import io.vanillabp.integration.adapter.spi.observability.DeliveryLogContext;
 import io.vanillabp.integration.adapter.spi.workflowtask.MultiInstanceValue;
 import io.vanillabp.integration.adapter.spi.workflowtask.TaskInvocationContext;
 import io.vanillabp.integration.adapter.spi.workflowtask.TaskKind;
 import io.vanillabp.integration.adapter.spi.workflowtask.WorkflowTaskInvoker;
 import io.vanillabp.integration.adapter.spi.workflowtask.WorkflowTaskOutcome;
+import io.vanillabp.integration.spi.observability.BpmsStep;
+import io.vanillabp.integration.spi.observability.DebugTrail;
 import io.vanillabp.spi.service.TaskEvent;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Tells <code>&#64;WorkflowTask</code> methods about the lifecycle events of USER tasks. The
@@ -34,7 +36,6 @@ import lombok.extern.slf4j.Slf4j;
  * It is added to every user task of a process the application claims, whether a handler exists
  * or not. Decision 5 limits only the END listener of a workflow to processes with a handler.
  */
-@Slf4j
 public class CibSevenUserTaskEventListener implements TaskListener {
 
   private final WorkflowTaskInvoker workflowTaskInvoker;
@@ -90,29 +91,38 @@ public class CibSevenUserTaskEventListener implements TaskListener {
         ? TaskEvent.Event.CANCELED
         : TaskEvent.Event.CREATED;
 
-    log.debug(
-        "CibSeven: delivering {} for user task '{}' (activity '{}') of BPMN process '{}' of "
-            + "workflow module '{}'",
-        event,
-        delegateTask.getId(),
-        delegateTask.getTaskDefinitionKey(),
-        bpmnProcessId,
-        workflowModuleId);
-
     // a user task without a handler is one the application marked as served by something
     // else, or one whose method does not ask for this event. Skip it silently
     final var context = new CibSevenUserTaskInvocationContext(
         connectable.get(), delegateTask, event, taskRegistry
             .versionOfDefinition(processDefinition.getId()), taskRegistry);
-    if (!aMethodServesThisUserTask(workflowModuleId, bpmnProcessId, context)) {
-      log.trace(
-          "CibSeven: no @WorkflowTask handler for user task '{}' of BPMN process '{}' - skipping "
-              + "the {} notification",
-          delegateTask.getTaskDefinitionKey(),
-          bpmnProcessId,
-          event);
-      return;
+    try (var logContext = DeliveryLogContext.ofTask(workflowModuleId, bpmnProcessId, context)) {
+      DebugTrail
+          .step(
+              BpmsStep.RECEIVED_FROM_BPMS,
+              "the event {} of the user task at '{}'",
+              event,
+              delegateTask.getTaskDefinitionKey());
+      if (!aMethodServesThisUserTask(workflowModuleId, bpmnProcessId, context)) {
+        DebugTrail.step(BpmsStep.HANDED_BACK_TO_BPMS, "nothing, because no method serves this user task");
+        return;
+      }
+      try {
+        tellTheApplication(workflowModuleId, bpmnProcessId, context);
+      } catch (final RuntimeException e) {
+        CibSevenDeliveringJob.handBackTheFailure(e);
+        throw e;
+      }
+      DebugTrail.step(BpmsStep.HANDED_BACK_TO_BPMS, "the event is processed");
     }
+
+  }
+
+  private void tellTheApplication(
+      final String workflowModuleId,
+      final String bpmnProcessId,
+      final TaskInvocationContext context) {
+
     // the core's event filter skips methods which do not subscribe to the event
     final WorkflowTaskOutcome outcome = workflowTaskInvoker.invokeWorkflowTask(
         workflowModuleId,
@@ -127,7 +137,7 @@ public class CibSevenUserTaskEventListener implements TaskListener {
               + "'%s' of workflow module '%s') threw a TaskException! User-task notification "
               + "handlers must not raise BPMN errors - route errors via "
               + "ProcessService#cancelUserTask instead.")
-              .formatted(event, delegateTask.getTaskDefinitionKey(), bpmnProcessId, workflowModuleId));
+              .formatted(context.getTaskEvent(), context.getBpmnElementId(), bpmnProcessId, workflowModuleId));
     }
 
   }
