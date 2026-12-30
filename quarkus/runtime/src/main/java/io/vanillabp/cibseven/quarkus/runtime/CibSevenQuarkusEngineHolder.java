@@ -180,6 +180,8 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
     configuration.setExpressionManager(new CibSevenTaskExpressionManager(taskRegistry, workflowTaskInvoker));
     configuration.setCustomPreBPMNParseListeners(new java.util.ArrayList<>(
         java.util.List.of(parseListener)));
+    // the flags which the parse listener sets on a compensation handler count only with this
+    io.vanillabp.cibseven.wiring.CibSevenCompensationHandlerJobs.applyTo(configuration, taskRegistry);
     configuration.setProcessEngineName("vanillabp-cibseven-%s".formatted(adapterId));
     configuration.setDataSource(dataSource);
     configuration.setDatabaseSchemaUpdate(properties.getDatabaseSchemaUpdate());
@@ -482,7 +484,7 @@ public class CibSevenQuarkusEngineHolder implements CibSevenWorkflowProcessingLi
 
     jobExecutorLifecycle.shutdown();
     processEngine.close();
-    log.info("CibSeven[{}]: engine closed", adapterId);
+    log.debug("CibSeven[{}]: engine closed", adapterId);
 
   }
 

@@ -11,6 +11,7 @@ import io.vanillabp.cibseven.sync.CibSevenSerializationFormats;
 import io.vanillabp.cibseven.sync.CibSevenValueTypes;
 import io.vanillabp.cibseven.sync.CibSevenVariables;
 import io.vanillabp.cibseven.wiring.CibSevenConfiguredTenant;
+import io.vanillabp.cibseven.wiring.CibSevenEngineCall;
 import io.vanillabp.cibseven.wiring.CibSevenScoping;
 import io.vanillabp.cibseven.wiring.CibSevenTaskRegistry;
 import io.vanillabp.cibseven.wiring.CibSevenWorkflowTaskBehavior;
@@ -24,6 +25,7 @@ import io.vanillabp.integration.spi.AggregatePersistenceAware;
 import io.vanillabp.integration.spi.PhaseOperation;
 import io.vanillabp.integration.spi.PhaseTwoPermanentFailure;
 import io.vanillabp.integration.spi.PhaseTwoRetryLater;
+import io.vanillabp.integration.spi.observability.LogContext;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -449,14 +451,34 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String businessKey,
       final java.util.Map<String, Object> sharedValues) {
 
-    return runtimeService
-        .createMessageCorrelation(scopedIdentifier(workflowModuleId, messageName))
-        .processDefinitionId(definitionStartedByMessages(workflowModuleId, bpmnProcessId))
-        .processInstanceBusinessKey(businessKey)
-        // the new instance starts with the values its model may read, exactly
-        // like a workflow which is started without a message
-        .setVariables(sharedValues)
-        .correlateStartMessage();
+    final var definitionId = definitionStartedByMessages(workflowModuleId, bpmnProcessId);
+    return CibSevenEngineCall
+        .ask(
+            () -> nameTheWorkflow(
+                runtimeService
+                    .createMessageCorrelation(scopedIdentifier(workflowModuleId, messageName))
+                    .processDefinitionId(definitionId)
+                    .processInstanceBusinessKey(businessKey)
+                    // the new instance starts with the values its model may read, exactly
+                    // like a workflow which is started without a message
+                    .setVariables(sharedValues)
+                    .correlateStartMessage()),
+            started -> "workflow '%s' runs".formatted(started.getProcessInstanceId()),
+            "start a workflow of process definition '{}' with the message '{}'",
+            definitionId,
+            scopedIdentifier(workflowModuleId, messageName));
+
+  }
+
+  /**
+   * Adds the id of the workflow the engine just started to the logging context, so the lines
+   * which follow name it.
+   */
+  private static ProcessInstance nameTheWorkflow(
+      final ProcessInstance started) {
+
+    LogContext.add(LogContext.WORKFLOW_ID, started.getProcessInstanceId());
+    return started;
 
   }
 
@@ -476,14 +498,22 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String bpmnProcessId) {
 
     final var tenantId = tenantIdOf(workflowModuleId);
-    var query = repositoryService
+    final var scopedProcessId = scopedProcessId(workflowModuleId, bpmnProcessId);
+    final var query = repositoryService
         .createProcessDefinitionQuery()
-        .processDefinitionKey(scopedProcessId(workflowModuleId, bpmnProcessId))
+        .processDefinitionKey(scopedProcessId)
         .latestVersion();
-    query = tenantId != null
-        ? query.tenantIdIn(tenantId)
-        : query.withoutTenantId();
-    final var newest = query.singleResult();
+    final var newest = CibSevenEngineCall
+        .ask(
+            () -> (tenantId != null
+                ? query.tenantIdIn(tenantId)
+                : query.withoutTenantId()).singleResult(),
+            definition -> definition == null
+                ? "there is none"
+                : "process definition '%s'".formatted(definition.getId()),
+            "look up the newest version of the process '{}' (tenant '{}')",
+            scopedProcessId,
+            CibSevenEngineCall.nameOfTheTenant(tenantId));
     if (newest == null) {
       throw new IllegalStateException(
           """
@@ -508,8 +538,13 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String scopedProcessId,
       final String scopedMessageName) {
 
-    return repositoryService
-        .getBpmnModelInstance(processDefinitionId)
+    return CibSevenEngineCall
+        .ask(
+            () -> repositoryService.getBpmnModelInstance(processDefinitionId),
+            model -> "the model is there",
+            "read the model of process definition '{}', to look for a start by the message '{}'",
+            processDefinitionId,
+            scopedMessageName)
         .getModelElementsByType(org.cibseven.bpm.model.bpmn.instance.StartEvent.class)
         .stream()
         .filter(startEvent -> (startEvent
@@ -532,15 +567,24 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String bpmnProcessId,
       final String businessKey) {
 
-    var query = runtimeService
+    final var scopedProcessId = scopedProcessId(workflowModuleId, bpmnProcessId);
+    final var query = runtimeService
         .createProcessInstanceQuery()
         .processInstanceBusinessKey(businessKey)
-        .processDefinitionKey(scopedProcessId(workflowModuleId, bpmnProcessId));
+        .processDefinitionKey(scopedProcessId);
     final var tenantId = tenantIdOf(workflowModuleId);
-    query = tenantId != null
-        ? query.tenantIdIn(tenantId)
-        : query.withoutTenantId();
-    return query.count() > 0;
+    return CibSevenEngineCall
+        .ask(
+            () -> (tenantId != null
+                ? query.tenantIdIn(tenantId)
+                : query.withoutTenantId()).count() > 0,
+            exists -> exists
+                ? "it does, so this start is a repeated one and is skipped"
+                : "it does not",
+            "ask whether a workflow of the process '{}' (tenant '{}') runs for aggregate '{}'",
+            scopedProcessId,
+            CibSevenEngineCall.nameOfTheTenant(tenantId),
+            businessKey);
 
   }
 
@@ -761,14 +805,6 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
 
     final var businessKey = String.valueOf(request.workflowAggregateId());
     if (instanceExists(request.workflowModuleId(), request.bpmnProcessId(), businessKey)) {
-      log
-          .info(
-              "CibSeven[{}]: workflow '{}' of module '{}' was already started for aggregate '{}' - "
-                  + "skipping the redelivered phase-two start",
-              adapterId,
-              request.bpmnProcessId(),
-              request.workflowModuleId(),
-              businessKey);
       return;
     }
 
@@ -820,14 +856,6 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
 
     final var businessKey = String.valueOf(request.workflowAggregateId());
     if (instanceExists(request.workflowModuleId(), request.bpmnProcessId(), businessKey)) {
-      log
-          .info(
-              "CibSeven[{}]: workflow '{}' of module '{}' was already started for aggregate '{}' - "
-                  + "skipping the redelivered phase-two start-by-message",
-              adapterId,
-              request.bpmnProcessId(),
-              request.workflowModuleId(),
-              businessKey);
       return;
     }
     final var started = startByMessage(
@@ -1083,7 +1111,11 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
         .map(org.cibseven.bpm.engine.runtime.Execution::getProcessInstanceId)
         .distinct()
         .toList();
-    messageCorrelation(
+    final var waitingInstance = waitingInstances.size() == 1
+        ? waitingInstances.get(0)
+        : null;
+    LogContext.add(LogContext.WORKFLOW_ID, waitingInstance);
+    final var correlation = messageCorrelation(
         request.workflowModuleId(),
         request.bpmnProcessId(),
         request.messageName(),
@@ -1092,12 +1124,28 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
         .setVariables(
             sharedValuesOfTheInstance(
                 aggregateForOperatorContext(request.aggregatePersistence(), request.workflowAggregateId()),
-                waitingInstances.size() == 1
-                    ? waitingInstances.get(0)
-                    : null,
+                waitingInstance,
                 request.workflowModuleId(),
-                request.bpmnProcessId()))
-        .correlateWithResult();
+                request.bpmnProcessId()));
+    CibSevenEngineCall
+        .ask(
+            correlation::correlateWithResult,
+            result -> (result == null) || (result.getExecution() == null)
+                ? "the message was correlated"
+                : "execution '%s' got the message".formatted(result.getExecution().getId()),
+            "correlate the message '{}'{} for aggregate '{}'",
+            scopedIdentifier(request.workflowModuleId(), request.messageName()),
+            withTheCorrelationId(request.correlationId()),
+            businessKey);
+
+  }
+
+  private static String withTheCorrelationId(
+      final String correlationId) {
+
+    return correlationId == null
+        ? ""
+        : " with correlation id '%s'".formatted(correlationId);
 
   }
 
@@ -1128,9 +1176,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     final var subject = "message '%s'%s for workflow aggregate '%s' (BPMN process '%s' of workflow module '%s')"
         .formatted(
             request.messageName(),
-            request.correlationId() == null
-                ? ""
-                : " with correlation id '%s'".formatted(request.correlationId()),
+            withTheCorrelationId(request.correlationId()),
             businessKey,
             request.bpmnProcessId(),
             request.workflowModuleId());
@@ -1218,7 +1264,24 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       return new ModelsWaiting(java.util.List.of(), true);
     }
     final var scopedMessageName = scopedIdentifier(workflowModuleId, messageName);
-    final var tenantId = tenantIdOf(workflowModuleId);
+    return CibSevenEngineCall
+        .ask(
+            () -> modelsWaitingFor(processes, tenantIdOf(workflowModuleId), scopedMessageName),
+            models -> models.waiting().isEmpty()
+                ? models.namesUnknown()
+                    ? "none, but one names a message by an expression"
+                    : "none"
+                : "the models of %s".formatted(models.waiting()),
+            "read the models of the workflow module, to see which of them wait for the message '{}'",
+            scopedMessageName);
+
+  }
+
+  private ModelsWaiting modelsWaitingFor(
+      final Map<String, String> processes,
+      final String tenantId,
+      final String scopedMessageName) {
+
     final var waiting = new java.util.ArrayList<String>();
     var namesUnknown = false;
     for (final var process : processes.entrySet()) {
@@ -1503,17 +1566,26 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
 
     final var tenantId = tenantIdOf(workflowModuleId);
     final var scopedProcessId = scopedProcessId(workflowModuleId, bpmnProcessId);
-    var builder = runtimeService
+    final var byKey = runtimeService
         .createProcessInstanceByKey(scopedProcessId);
-    builder = tenantId != null
-        ? builder.processDefinitionTenantId(tenantId)
-        : builder.processDefinitionWithoutTenantId();
-    final ProcessInstance processInstance;
+    final var builder = (tenantId != null
+        ? byKey.processDefinitionTenantId(tenantId)
+        : byKey.processDefinitionWithoutTenantId())
+        .businessKey(businessKey)
+        .setVariables(sharedValues(aggregate, workflowModuleId, bpmnProcessId));
     try {
-      processInstance = builder
-          .businessKey(businessKey)
-          .setVariables(sharedValues(aggregate, workflowModuleId, bpmnProcessId))
-          .execute();
+      // what the engine is really given, not what the caller asked for. The tenant is null
+      // unless the mode of this module is 'by-adapter'. The process id carries the module's
+      // prefix under 'use-prefix'. A module id in the tenant's place would send the next
+      // reader looking for a scope the engine does not have
+      return CibSevenEngineCall
+          .ask(
+              () -> nameTheWorkflow(builder.execute()),
+              started -> "workflow '%s' runs".formatted(started.getProcessInstanceId()),
+              "start a workflow of the process '{}' (tenant '{}') for aggregate '{}'",
+              scopedProcessId,
+              CibSevenEngineCall.nameOfTheTenant(tenantId),
+              businessKey);
     } catch (final org.cibseven.bpm.engine.exception.NullValueException e) {
       // the one thing the engine can miss here is the process definition. The command is
       // built from values the core validated. For a definition nothing was deployed under,
@@ -1535,27 +1607,6 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
                   businessKey,
                   adapterId), e);
     }
-
-    // what the engine was really given, not what the caller asked for. The tenant is null
-    // unless the mode of this module is 'by-adapter'. The process id carries the module's
-    // prefix under 'use-prefix'. A module id in the tenant's place would send the next
-    // reader looking for a scope the engine does not have
-    log.info(
-        "CibSeven[{}]: started workflow '{}' of workflow module '{}' ({}tenant '{}', business key "
-            + "'{}') as process instance '{}'",
-        adapterId,
-        bpmnProcessId,
-        workflowModuleId,
-        scopedProcessId.equals(bpmnProcessId)
-            ? ""
-            : "deployed as '%s', ".formatted(scopedProcessId),
-        tenantId != null
-            ? tenantId
-            : "<none>",
-        businessKey,
-        processInstance.getId());
-
-    return processInstance;
 
   }
 
@@ -1652,10 +1703,17 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     if ((taskRegistry == null) || (processInstanceId == null)) {
       return processOfTheCall;
     }
-    final var instance = runtimeService
-        .createProcessInstanceQuery()
-        .processInstanceId(processInstanceId)
-        .singleResult();
+    final var instance = CibSevenEngineCall
+        .ask(
+            () -> runtimeService
+                .createProcessInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .singleResult(),
+            found -> found == null
+                ? "the workflow is gone"
+                : "process definition '%s'".formatted(found.getProcessDefinitionId()),
+            "look up the process of workflow '{}', which says how its values are written",
+            processInstanceId);
     if (instance == null) {
       return processOfTheCall;
     }
@@ -1675,13 +1733,69 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
   private String processInstanceOfTheExecution(
       final String executionId) {
 
-    final var execution = runtimeService
-        .createExecutionQuery()
-        .executionId(executionId)
-        .singleResult();
+    final var execution = parkedExecution(executionId);
     return execution == null
         ? null
         : execution.getProcessInstanceId();
+
+  }
+
+  /**
+   * Looks a task of a <code>&#64;TaskId</code> handler up. It is an execution which waits.
+   *
+   * @param taskId The id of the execution
+   * @return The execution, or <code>null</code> where it is gone
+   */
+  private org.cibseven.bpm.engine.runtime.Execution parkedExecution(
+      final String taskId) {
+
+    return CibSevenEngineCall
+        .ask(
+            () -> runtimeService
+                .createExecutionQuery()
+                .executionId(taskId)
+                .singleResult(),
+            execution -> execution == null
+                ? "the task is gone"
+                : stateOfTheTask(execution.isSuspended(), execution.getProcessInstanceId()),
+            "look up the task '{}'",
+            taskId);
+
+  }
+
+  /**
+   * Looks a user task up.
+   *
+   * @param taskId The id of the user task
+   * @return The user task, or <code>null</code> where it is gone
+   */
+  private org.cibseven.bpm.engine.task.Task userTask(
+      final String taskId) {
+
+    return CibSevenEngineCall
+        .ask(
+            () -> taskService
+                .createTaskQuery()
+                .taskId(taskId)
+                .singleResult(),
+            task -> task == null
+                ? "the user task is gone"
+                : stateOfTheTask(task.isSuspended(), task.getProcessInstanceId()),
+            "look up the user task '{}'",
+            taskId);
+
+  }
+
+  private static String stateOfTheTask(
+      final boolean suspended,
+      final String processInstanceId) {
+
+    return "it is open in workflow '%s'%s"
+        .formatted(
+            processInstanceId,
+            suspended
+                ? ", which is suspended"
+                : "");
 
   }
 
@@ -1730,7 +1844,25 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     if (variables.isEmpty()) {
       return;
     }
-    runtimeService.setVariables(executionId, variables);
+    writeTheSharedValues(executionId, variables, () -> runtimeService.setVariables(executionId, variables));
+
+  }
+
+  /**
+   * Writes shared values into the engine. The step in the trail names the variables and not
+   * their values.
+   */
+  private static void writeTheSharedValues(
+      final String target,
+      final Map<String, Object> variables,
+      final Runnable command) {
+
+    CibSevenEngineCall
+        .tell(
+            command,
+            "write the shared values {} at '{}'",
+            variables.keySet(),
+            target);
 
   }
 
@@ -1746,10 +1878,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     // engine with the same aggregate id. So the instance has to be in one of this
     // adapter's own scopes as well
     try {
-      final var execution = runtimeService
-          .createExecutionQuery()
-          .executionId(taskId)
-          .singleResult();
+      final var execution = parkedExecution(taskId);
       if (execution == null) {
         return WorkflowAwareness.UNKNOWN_TO_BPMS;
       }
@@ -1788,25 +1917,32 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     // workflow of another workflow module of this engine which counts from the same number.
     try {
       final var businessKey = String.valueOf(workflowAggregateId);
-      final var active = within(
-          runtimeService
-              .createProcessInstanceQuery()
-              .processInstanceBusinessKey(businessKey),
-          scope)
-          .count() > 0;
-      if (active) {
-        return WorkflowAwareness.ACTIVE;
-      }
-      final var ended = withinHistory(
-          historyService
-              .createHistoricProcessInstanceQuery()
-              .processInstanceBusinessKey(businessKey)
-              .finished(),
-          scope)
-          .count() > 0;
-      return ended
-          ? WorkflowAwareness.COMPLETED
-          : WorkflowAwareness.UNKNOWN_TO_BPMS;
+      return CibSevenEngineCall
+          .ask(
+              () -> {
+                final var active = within(
+                    runtimeService
+                        .createProcessInstanceQuery()
+                        .processInstanceBusinessKey(businessKey),
+                    scope)
+                    .count() > 0;
+                if (active) {
+                  return WorkflowAwareness.ACTIVE;
+                }
+                final var ended = withinHistory(
+                    historyService
+                        .createHistoricProcessInstanceQuery()
+                        .processInstanceBusinessKey(businessKey)
+                        .finished(),
+                    scope)
+                    .count() > 0;
+                return ended
+                    ? WorkflowAwareness.COMPLETED
+                    : WorkflowAwareness.UNKNOWN_TO_BPMS;
+              },
+              WorkflowAwareness::name,
+              "ask what is known about the workflow of aggregate '{}'",
+              businessKey);
     } catch (final org.cibseven.bpm.engine.ProcessEngineException e) {
       log.warn(
           "CibSeven[{}]: could not determine awareness of the workflow of aggregate '{}' - "
@@ -1853,28 +1989,36 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     try {
       final var businessKey = String.valueOf(workflowAggregateId);
       final var since = java.util.Date.from(plannedAt);
-      final var running = withinHistory(
-          historyService
-              .createHistoricProcessInstanceQuery()
-              .processInstanceBusinessKey(businessKey)
-              .startedAfter(since)
-              .unfinished(),
-          scope)
-          .count() > 0;
-      if (running) {
-        return WorkflowAwareness.ACTIVE;
-      }
-      final var ended = withinHistory(
-          historyService
-              .createHistoricProcessInstanceQuery()
-              .processInstanceBusinessKey(businessKey)
-              .startedAfter(since)
-              .finished(),
-          scope)
-          .count() > 0;
-      return ended
-          ? WorkflowAwareness.COMPLETED
-          : WorkflowAwareness.UNKNOWN_TO_BPMS;
+      return CibSevenEngineCall
+          .ask(
+              () -> {
+                final var running = withinHistory(
+                    historyService
+                        .createHistoricProcessInstanceQuery()
+                        .processInstanceBusinessKey(businessKey)
+                        .startedAfter(since)
+                        .unfinished(),
+                    scope)
+                    .count() > 0;
+                if (running) {
+                  return WorkflowAwareness.ACTIVE;
+                }
+                final var ended = withinHistory(
+                    historyService
+                        .createHistoricProcessInstanceQuery()
+                        .processInstanceBusinessKey(businessKey)
+                        .startedAfter(since)
+                        .finished(),
+                    scope)
+                    .count() > 0;
+                return ended
+                    ? WorkflowAwareness.COMPLETED
+                    : WorkflowAwareness.UNKNOWN_TO_BPMS;
+              },
+              WorkflowAwareness::name,
+              "ask what is known about a workflow of aggregate '{}' which started since {}",
+              businessKey,
+              plannedAt);
     } catch (final org.cibseven.bpm.engine.ProcessEngineException e) {
       log.warn(
           "CibSeven[{}]: could not determine whether a workflow of aggregate '{}' started since {} - "
@@ -1904,16 +2048,21 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String processInstanceId,
       final Object workflowAggregateId) {
 
-    final var own = within(
-        runtimeService
-            .createProcessInstanceQuery()
-            .processInstanceId(processInstanceId)
-            .processInstanceBusinessKey(String.valueOf(workflowAggregateId)),
-        scope)
-        .count() > 0;
-    return own
-        ? WorkflowAwareness.ACTIVE
-        : WorkflowAwareness.UNKNOWN_TO_BPMS;
+    return CibSevenEngineCall
+        .ask(
+            () -> within(
+                runtimeService
+                    .createProcessInstanceQuery()
+                    .processInstanceId(processInstanceId)
+                    .processInstanceBusinessKey(String.valueOf(workflowAggregateId)),
+                scope)
+                .count() > 0
+                    ? WorkflowAwareness.ACTIVE
+                    : WorkflowAwareness.UNKNOWN_TO_BPMS,
+            WorkflowAwareness::name,
+            "ask whether workflow '{}' is the one of aggregate '{}'",
+            processInstanceId,
+            workflowAggregateId);
 
   }
 
@@ -1946,10 +2095,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       // check BEFORE signaling. A failing engine command would mark the joined
       // transaction rollback-only, even if the exception is caught. Then the outbox
       // dispatcher's transaction could never commit the DONE entry
-      execution = runtimeService
-          .createExecutionQuery()
-          .executionId(taskId)
-          .singleResult();
+      execution = parkedExecution(taskId);
       if (execution == null) {
         // the task disappeared before this signal. Phase one found it, so a repeated
         // dispatch finds it ended by the first one
@@ -1963,6 +2109,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
                 : "cancellation");
         return;
       }
+      LogContext.add(LogContext.WORKFLOW_ID, execution.getProcessInstanceId());
       if (execution.isSuspended()) {
         // asked before the signal for the same reason as above. The engine would refuse it
         throw CibSevenSuspendedWorkflow.waitInTheOutbox(
@@ -1977,13 +2124,19 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
         beforeSignal.run();
       }
       if (bpmnErrorCode == null) {
-        runtimeService.signal(taskId);
+        CibSevenEngineCall.tell(() -> runtimeService.signal(taskId), "complete the task '{}'", taskId);
       } else {
-        runtimeService.signal(
-            taskId,
-            CibSevenWorkflowTaskBehavior.SIGNAL_CANCEL,
-            bpmnErrorCode,
-            java.util.Map.of());
+        CibSevenEngineCall
+            .tell(
+                () -> runtimeService
+                    .signal(
+                        taskId,
+                        CibSevenWorkflowTaskBehavior.SIGNAL_CANCEL,
+                        bpmnErrorCode,
+                        java.util.Map.of()),
+                "cancel the task '{}' with the BPMN error '{}'",
+                taskId,
+                bpmnErrorCode);
       }
     } catch (final RuntimeException e) {
       // somebody suspended the workflow between the query and the signal
@@ -2008,10 +2161,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     // user-task IDs (ACT_RU_TASK) are unique within the engine. The business key AND
     // the scope are verified like in awarenessOfTask
     try {
-      final var task = taskService
-          .createTaskQuery()
-          .taskId(taskId)
-          .singleResult();
+      final var task = userTask(taskId);
       if (task == null) {
         return WorkflowAwareness.UNKNOWN_TO_BPMS;
       }
@@ -2052,10 +2202,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     if (tolerateGoneTask) {
       // check BEFORE executing, see signalTask. A failing engine command would
       // mark the joined transaction rollback-only, even if the exception is caught
-      task = taskService
-          .createTaskQuery()
-          .taskId(taskId)
-          .singleResult();
+      task = userTask(taskId);
       if (task == null) {
         // a repeated dispatch, see signalTask
         log.warn(
@@ -2068,6 +2215,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
                 : "cancellation");
         return;
       }
+      LogContext.add(LogContext.WORKFLOW_ID, task.getProcessInstanceId());
       if (task.isSuspended()) {
         throw CibSevenSuspendedWorkflow.waitInTheOutbox(
             adapterId, suspendedWorkflowReporter(), "user task", call, task.getProcessInstanceId(),
@@ -2081,10 +2229,16 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
         beforeExecute.run();
       }
       if (bpmnErrorCode == null) {
-        taskService.complete(taskId);
+        CibSevenEngineCall.tell(() -> taskService.complete(taskId), "complete the user task '{}'", taskId);
       } else {
         // routes the workflow through an error boundary event on the user task
-        taskService.handleBpmnError(taskId, scopedIdentifier(call.workflowModuleId(), bpmnErrorCode));
+        CibSevenEngineCall
+            .tell(
+                () -> taskService
+                    .handleBpmnError(taskId, scopedIdentifier(call.workflowModuleId(), bpmnErrorCode)),
+                "cancel the user task '{}' with the BPMN error '{}'",
+                taskId,
+                scopedIdentifier(call.workflowModuleId(), bpmnErrorCode));
       }
     } catch (final RuntimeException e) {
       // somebody suspended the workflow between the query and the command, see signalTask
@@ -2115,10 +2269,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String workflowModuleId,
       final String bpmnProcessId) {
 
-    final var task = taskService
-        .createTaskQuery()
-        .taskId(taskId)
-        .singleResult();
+    final var task = userTask(taskId);
     final var variables = sharedValuesOfTheInstance(
         aggregateForOperatorContext(aggregatePersistence, workflowAggregateId),
         task == null
@@ -2129,7 +2280,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     if (variables.isEmpty()) {
       return;
     }
-    taskService.setVariables(taskId, variables);
+    writeTheSharedValues(taskId, variables, () -> taskService.setVariables(taskId, variables));
 
   }
 
@@ -2182,10 +2333,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String operationDescription) {
 
     final var taskId = request.taskId();
-    final var execution = runtimeService
-        .createExecutionQuery()
-        .executionId(taskId)
-        .singleResult();
+    final var execution = parkedExecution(taskId);
     if (execution == null) {
       throw new io.vanillabp.spi.process.TaskNotFoundException(
           """
@@ -2267,10 +2415,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String operationDescription) {
 
     final var taskId = request.taskId();
-    final var task = taskService
-        .createTaskQuery()
-        .taskId(taskId)
-        .singleResult();
+    final var task = userTask(taskId);
     if (task == null) {
       throw new io.vanillabp.spi.process.TaskNotFoundException(
           """
@@ -2307,7 +2452,27 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String messageName,
       final String businessKey) {
 
-    return !waitingExecutions(workflowModuleId, messageName, businessKey).isEmpty();
+    return !CibSevenEngineCall
+        .ask(
+            () -> waitingExecutions(workflowModuleId, messageName, businessKey),
+            CibSevenProcessService::namesOf,
+            "ask who waits for the message '{}' in the workflow of aggregate '{}'",
+            scopedIdentifier(workflowModuleId, messageName),
+            businessKey)
+        .isEmpty();
+
+  }
+
+  private static String namesOf(
+      final java.util.List<org.cibseven.bpm.engine.runtime.Execution> executions) {
+
+    return executions.isEmpty()
+        ? "nobody"
+        : "the executions %s".formatted(
+            executions
+                .stream()
+                .map(org.cibseven.bpm.engine.runtime.Execution::getId)
+                .toList());
 
   }
 
@@ -2373,13 +2538,18 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String workflowModuleId,
       final String signalName) {
 
-    var signal = runtimeService
+    final var signal = runtimeService
         .createSignalEvent(scopedIdentifier(workflowModuleId, signalName));
     final var signalTenantId = tenantIdOf(workflowModuleId);
-    signal = signalTenantId != null
+    final var scopedSignal = signalTenantId != null
         ? signal.tenantId(signalTenantId)
         : signal.withoutTenantId();
-    signal.send();
+    CibSevenEngineCall
+        .tell(
+            scopedSignal::send,
+            "send the signal '{}' (tenant '{}')",
+            scopedIdentifier(workflowModuleId, signalName),
+            CibSevenEngineCall.nameOfTheTenant(signalTenantId));
 
   }
 
@@ -2427,16 +2597,25 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final String businessKey,
       final String correlationId) {
 
-    final var waiting = waitingExecutions(workflowModuleId, messageName, businessKey);
-    if (correlationId == null) {
-      return waiting;
-    }
-    final var variableName = correlationIdVariableName(bpmnProcessId, messageName);
-    return waiting
-        .stream()
-        .filter(execution -> correlationId
-            .equals(runtimeService.getVariableLocal(execution.getId(), variableName)))
-        .toList();
+    return CibSevenEngineCall
+        .ask(
+            () -> {
+              final var waiting = waitingExecutions(workflowModuleId, messageName, businessKey);
+              if (correlationId == null) {
+                return waiting;
+              }
+              final var variableName = correlationIdVariableName(bpmnProcessId, messageName);
+              return waiting
+                  .stream()
+                  .filter(execution -> correlationId
+                      .equals(runtimeService.getVariableLocal(execution.getId(), variableName)))
+                  .toList();
+            },
+            CibSevenProcessService::namesOf,
+            "ask who waits for the message '{}'{} in the workflow of aggregate '{}'",
+            scopedIdentifier(workflowModuleId, messageName),
+            withTheCorrelationId(correlationId),
+            businessKey);
 
   }
 
@@ -2484,10 +2663,7 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
 
     if (taskId != null) {
       // check BEFORE writing (rollback-only pitfall, see signalTask)
-      final var execution = runtimeService
-          .createExecutionQuery()
-          .executionId(taskId)
-          .singleResult();
+      final var execution = parkedExecution(taskId);
       if (execution == null) {
         if (!tolerateGoneWorkflow) {
           throw new io.vanillabp.spi.process.TaskNotFoundException(
@@ -2518,10 +2694,18 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       // the task's own execution would reach a boundary conditional event and nothing
       // else. But an event subprocess with a conditional start event listens on the
       // scope
-      runtimeService
-          .setVariablesLocal(
-              flowScopeExecutionIdOf(execution.getProcessInstanceId(), taskId),
-              variablesFor.apply(execution.getProcessInstanceId()));
+      LogContext.add(LogContext.WORKFLOW_ID, execution.getProcessInstanceId());
+      final var scopeOfTheTask = CibSevenEngineCall
+          .ask(
+              () -> flowScopeExecutionIdOf(execution.getProcessInstanceId(), taskId),
+              scope -> "execution '%s'".formatted(scope),
+              "look up the scope the task '{}' runs in",
+              taskId);
+      final var variables = variablesFor.apply(execution.getProcessInstanceId());
+      writeTheSharedValues(
+          scopeOfTheTask,
+          variables,
+          () -> runtimeService.setVariablesLocal(scopeOfTheTask, variables));
       return;
     }
 
@@ -2532,10 +2716,15 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
     // would not only report the wrong thing. It would MOVE THAT WORKFLOW ON, because a
     // variable write makes CIB seven evaluate conditional events again. And this method
     // writes even for an aggregate which shares nothing (the marker above)
-    final var candidates = within(
-        runtimeService.createProcessInstanceQuery().processInstanceBusinessKey(businessKey),
-        io.vanillabp.integration.adapter.spi.WorkflowScope.of(workflowModuleId, bpmnProcessId))
-        .list();
+    final var candidates = CibSevenEngineCall
+        .ask(
+            () -> within(
+                runtimeService.createProcessInstanceQuery().processInstanceBusinessKey(businessKey),
+                io.vanillabp.integration.adapter.spi.WorkflowScope.of(workflowModuleId, bpmnProcessId))
+                .list(),
+            found -> "found %d".formatted(found.size()),
+            "look up the workflow of aggregate '{}'",
+            businessKey);
     if (candidates.size() > 1) {
       // one business key is one aggregate. So two instances of one scope with that key
       // break an assumption. This is not an ambiguity to resolve. It used to arrive as a
@@ -2575,14 +2764,32 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
           businessKey);
       return;
     }
-    runtimeService.setVariables(processInstance.getId(), variablesFor.apply(processInstance.getId()));
+    LogContext.add(LogContext.WORKFLOW_ID, processInstance.getId());
+    pushInto(processInstance.getId(), variablesFor.apply(processInstance.getId()));
     // a called process is a process instance of its own in CIB seven, with variables of its
     // own. So what waits in it never sees the values written above. Every called instance
     // which continues this aggregate gets them as well, in the format of its own process.
     // See decision 45 in the Camunda 7 adapter's DECISIONS.md
-    calledInstancesContinuingTheAggregate(processInstance.getId(), businessKey)
-        .forEach(calledInstanceId -> runtimeService
-            .setVariables(calledInstanceId, variablesFor.apply(calledInstanceId)));
+    CibSevenEngineCall
+        .ask(
+            () -> calledInstancesContinuingTheAggregate(processInstance.getId(), businessKey),
+            called -> called.isEmpty()
+                ? "none"
+                : "the workflows %s".formatted(called),
+            "look up the called processes of workflow '{}' which work on the same aggregate",
+            processInstance.getId())
+        .forEach(calledInstanceId -> pushInto(calledInstanceId, variablesFor.apply(calledInstanceId)));
+
+  }
+
+  private void pushInto(
+      final String processInstanceId,
+      final Map<String, Object> variables) {
+
+    writeTheSharedValues(
+        processInstanceId,
+        variables,
+        () -> runtimeService.setVariables(processInstanceId, variables));
 
   }
 
@@ -2773,6 +2980,15 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
   }
 
 
+  private static String narrowedToTheCalledWorkflow(
+      final String historyContext) {
+
+    return historyContext == null
+        ? ""
+        : ", narrowed to the called workflow '%s'".formatted(historyContext);
+
+  }
+
   @Override
   public java.util.List<io.vanillabp.spi.process.ProcessDefinition> getProcessDefinitions(
       final String workflowModuleId,
@@ -2781,12 +2997,24 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final Object workflowAggregateId,
       final String historyContext) {
 
-    return viewer.getProcessDefinitions(
-        workflowModuleId,
-        scopedProcessId(workflowModuleId, bpmnProcessId),
-        tenantIdOf(workflowModuleId),
-        workflowAggregateId,
-        historyContext);
+    return CibSevenEngineCall
+        .ask(
+            () -> viewer
+                .getProcessDefinitions(
+                    workflowModuleId,
+                    scopedProcessId(workflowModuleId, bpmnProcessId),
+                    tenantIdOf(workflowModuleId),
+                    workflowAggregateId,
+                    historyContext),
+            definitions -> "the process definitions %s"
+                .formatted(
+                    definitions
+                        .stream()
+                        .map(io.vanillabp.spi.process.ProcessDefinition::id)
+                        .toList()),
+            "read the process definitions of the workflow of aggregate '{}'{}",
+            workflowAggregateId,
+            narrowedToTheCalledWorkflow(historyContext));
 
   }
 
@@ -2808,12 +3036,26 @@ public class CibSevenProcessService<A> implements MigratableProcessService<A> {
       final Object workflowAggregateId,
       final String historyContext) {
 
-    return viewer.getWorkflowHistory(
-        workflowModuleId,
-        scopedProcessId(workflowModuleId, bpmnProcessId),
-        tenantIdOf(workflowModuleId),
-        workflowAggregateId,
-        historyContext);
+    return CibSevenEngineCall
+        .ask(
+            () -> viewer
+                .getWorkflowHistory(
+                    workflowModuleId,
+                    scopedProcessId(workflowModuleId, bpmnProcessId),
+                    tenantIdOf(workflowModuleId),
+                    workflowAggregateId,
+                    historyContext),
+            history -> history == null
+                ? "the workflow is unknown"
+                : "%s elements of process definition '%s'"
+                    .formatted(
+                        history.elementsHistory() == null
+                            ? "no"
+                            : history.elementsHistory().size(),
+                        history.processDefinitionId()),
+            "read the history of the workflow of aggregate '{}'{}",
+            workflowAggregateId,
+            narrowedToTheCalledWorkflow(historyContext));
 
   }
 

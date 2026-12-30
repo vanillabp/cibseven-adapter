@@ -66,6 +66,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7DeploymentService
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenDeploymentService
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7HiddenIterations
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenHiddenIterations
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7IdentifiersTheEngineHolds
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenIdentifiersTheEngineHolds
   - org.openrewrite.java.ChangeType:
@@ -213,6 +216,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7CallActivities
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenCallActivities
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7CompensationHandlerJobs
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenCompensationHandlerJobs
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7ConfiguredTenant
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenConfiguredTenant
   - org.openrewrite.java.ChangeType:
@@ -221,6 +227,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7DeploymentSource
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenDeploymentSource
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7EngineCall
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenEngineCall
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7ExtensionElements
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenExtensionElements
@@ -303,9 +312,6 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7CollidingProcessIdsTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenCollidingProcessIdsTest
   - org.openrewrite.java.ChangeType:
-      oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7CompensationTransactionReportTest
-      newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenCompensationTransactionReportTest
-  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7ConcurrentTokensTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenConcurrentTokensTest
   - org.openrewrite.java.ChangeType:
@@ -332,6 +338,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7HeldModelReadingTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenHeldModelReadingTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7HiddenIterationsTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenHiddenIterationsTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.Camunda7IdentifiersTheEngineHoldsTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.deployment.CibSevenIdentifiersTheEngineHoldsTest
@@ -492,8 +501,14 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7CalledProcessStartTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenCalledProcessStartTest
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7CompensationHandlerJobsTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenCompensationHandlerJobsTest
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7DecisionByExpressionTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenDecisionByExpressionTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7EngineCallTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenEngineCallTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.Camunda7ListenersTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.wiring.CibSevenListenersTest
@@ -539,6 +554,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7CalledProcessWithItsOwnAggregateIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenCalledProcessWithItsOwnAggregateIT
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7CompensationIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenCompensationIT
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7DeclaredIdRuntimeIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenDeclaredIdRuntimeIT
@@ -653,6 +671,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7TaskWiringValidationIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenTaskWiringValidationIT
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7TrailIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenTrailIT
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7TwoEnginesIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenTwoEnginesIT
@@ -812,6 +833,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7TaskProcessingTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenTaskProcessingTest
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7TrailTest
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenTrailTest
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.Camunda7TransactionTest
       newFullyQualifiedTypeName: io.vanillabp.camunda7.quarkus.CibSevenTransactionTest
@@ -1061,6 +1085,12 @@ recipeList:
   # the file. Do not edit the lines between the two markers by hand:
   # bin/write-type-renames.sh writes them from the sources.
   # BEGIN nested type imports, written by bin/write-type-renames.sh
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?s)\A(?!.*\nimport [\w.]+\.HiddenIteration;)(.*?\n)(import )'
+      replace: "$1import io.vanillabp.camunda7.deployment.Camunda7HiddenIterations.HiddenIteration;\n$2"
+      caseSensitive: true
+      regex: true
+      filePattern: 'core/src/test/java/io/vanillabp/*/deployment/*HiddenIterationsTest.java'
   - org.openrewrite.text.FindAndReplace:
       find: '(?s)\A(?!.*\nimport [\w.]+\.Placement;)(.*?\n)(import )'
       replace: "$1import io.vanillabp.camunda7.sync.Camunda7ExpressionIdentifiers.Placement;\n$2"
