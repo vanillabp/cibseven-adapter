@@ -567,6 +567,9 @@ recipeList:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7ElementNeverReachedIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenElementNeverReachedIT
   - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7EndInTheStartRowIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenEndInTheStartRowIT
+  - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7EngineCustomizerIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenEngineCustomizerIT
   - org.openrewrite.java.ChangeType:
@@ -644,6 +647,9 @@ recipeList:
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7RenamedProcessIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenRenamedProcessIT
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7RepeatedCallsIT
+      newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenRepeatedCallsIT
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: io.vanillabp.camunda7.it.Camunda7RepeatedDeliveryIT
       newFullyQualifiedTypeName: io.vanillabp.camunda7.it.CibSevenRepeatedDeliveryIT

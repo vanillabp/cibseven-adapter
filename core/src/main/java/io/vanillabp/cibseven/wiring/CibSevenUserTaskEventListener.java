@@ -334,6 +334,16 @@ public class CibSevenUserTaskEventListener implements TaskListener {
     }
 
     @Override
+    public String getRepetitionId() {
+
+      // the job which created or canceled the task. It is the same when the engine repeats it, and
+      // the next round of a loop has another one. The core also looks at the element, so two user
+      // tasks of one job are told apart. Without a job, there is no such value
+      return CibSevenDeliveringJob.idOnThisThread();
+
+    }
+
+    @Override
     public Map<String, MultiInstanceValue> getMultiInstances() {
 
       if (multiInstances == null) {
