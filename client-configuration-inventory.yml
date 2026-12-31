@@ -222,6 +222,14 @@ settings:
           form, and several engines on one database do not compete for blocks of ids. An application which
           wants another generator sets it with a ProcessEnginePlugin and
           'vanillabp.adapters.<id>.allow-plugins-to-change-adapter-settings: true'.
+      - names:
+          - customEventHandlers
+          - customJobHandlers
+        reason: >-
+          The adapter replaces the event handler for compensation and the job handler for asynchronous
+          continuations. Together they give each compensation handler a job, and so a transaction of
+          its own. A plugin may add handlers to both lists. See decision 77 in the Camunda 7 adapter's
+          DECISIONS.md.
       - names: [jobExecutorDeploymentAware]
         reason: >-
           Always true, as recommended for version 1. The job executor fetches only the jobs of the
@@ -310,7 +318,6 @@ settings:
       - names:
           - builtinExceptionCodeProvider
           - customBatchJobHandlers
-          - customEventHandlers
           - customExceptionCodeProvider
           - customFormEngines
           - customFormFieldValidators
@@ -318,7 +325,6 @@ settings:
           - customHistoryEventHandlers
           - customHistoryLevels
           - customIncidentHandlers
-          - customJobHandlers
           - customPasswordChecker
           - customPostCmmnTransformListeners
           - customPostDeployers

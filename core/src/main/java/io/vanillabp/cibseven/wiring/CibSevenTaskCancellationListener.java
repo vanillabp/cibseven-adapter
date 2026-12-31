@@ -4,9 +4,11 @@ import org.cibseven.bpm.engine.delegate.DelegateExecution;
 import org.cibseven.bpm.engine.delegate.ExecutionListener;
 import org.cibseven.bpm.engine.impl.persistence.entity.ExecutionEntity;
 
+import io.vanillabp.integration.adapter.spi.observability.DeliveryLogContext;
 import io.vanillabp.integration.adapter.spi.workflowtask.WorkflowTaskInvoker;
+import io.vanillabp.integration.spi.observability.BpmsStep;
+import io.vanillabp.integration.spi.observability.DebugTrail;
 import io.vanillabp.spi.service.TaskEvent;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Delivers {@link TaskEvent.Event#CANCELED} to the <code>&#64;WorkflowTask</code> methods
@@ -34,7 +36,6 @@ import lombok.extern.slf4j.Slf4j;
  * on a datasource of its own cannot share that transaction. Then VanillaBP opens a
  * transaction of its own around the handler.
  */
-@Slf4j
 public class CibSevenTaskCancellationListener implements ExecutionListener {
 
   private final WorkflowTaskInvoker workflowTaskInvoker;
@@ -86,7 +87,6 @@ public class CibSevenTaskCancellationListener implements ExecutionListener {
     final var scopedBpmnProcessId = processDefinition.getKey();
     final var workflowModuleId = taskRegistry
         .resolveWorkflowModuleId(processDefinition.getTenantId(), scopedBpmnProcessId);
-    final var bpmnProcessId = taskRegistry.plainBpmnProcessId(workflowModuleId, scopedBpmnProcessId);
 
     // the SCOPED id, because the registry is keyed by it. The plain id belongs into the
     // delivery and into the log, never into a lookup. With prefixed identifiers the two
@@ -108,13 +108,6 @@ public class CibSevenTaskCancellationListener implements ExecutionListener {
         .filter(candidate -> !candidate.isExecutionListener())
         .filter(candidate -> candidate.type() != CibSevenTaskConnectable.Type.USER_TASK);
     if (connectable.isPresent()) {
-      log.debug(
-          "CibSeven: delivering CANCELED for task '{}' (activity '{}') of BPMN process '{}' of "
-              + "workflow module '{}'",
-          execution.getId(),
-          execution.getCurrentActivityId(),
-          bpmnProcessId,
-          workflowModuleId);
       deliverCancellation(connectable.get(), execution);
     }
 
@@ -127,16 +120,7 @@ public class CibSevenTaskCancellationListener implements ExecutionListener {
             // the registry answers by name first and then falls back to the element. That is
             // not what is asked for here. A listener is meant, and its task definition names it
             .filter(candidate -> listener.taskDefinition().equals(candidate.taskDefinition()))
-            .ifPresent(listenerConnectable -> {
-              log.debug(
-                  "CibSeven: delivering CANCELED to the listener '{}' (activity '{}') of BPMN process "
-                      + "'{}' of workflow module '{}'",
-                  listener.taskDefinition(),
-                  execution.getCurrentActivityId(),
-                  bpmnProcessId,
-                  workflowModuleId);
-              deliverCancellation(listenerConnectable, execution);
-            }));
+            .ifPresent(listenerConnectable -> deliverCancellation(listenerConnectable, execution)));
 
   }
 
@@ -153,11 +137,27 @@ public class CibSevenTaskCancellationListener implements ExecutionListener {
       final CibSevenTaskConnectable connectable,
       final DelegateExecution execution) {
 
-    workflowTaskInvoker.invokeWorkflowTask(
-        connectable.workflowModuleId(),
-        connectable.bpmnProcessId(),
-        new CibSevenWorkflowTaskBehavior.CibSevenTaskInvocationContext(
-            connectable, execution, TaskEvent.Event.CANCELED, taskRegistry));
+    final var delivery = new CibSevenWorkflowTaskBehavior.CibSevenTaskInvocationContext(
+        connectable, execution, TaskEvent.Event.CANCELED, taskRegistry);
+    try (var logContext = DeliveryLogContext
+        .ofTask(connectable.workflowModuleId(), connectable.bpmnProcessId(), delivery)) {
+      DebugTrail
+          .step(
+              BpmsStep.RECEIVED_FROM_BPMS,
+              "the cancelation of {} at '{}'",
+              connectable.isExecutionListener()
+                  ? "an element with a listener"
+                  : "a task",
+              connectable.elementId());
+      try {
+        workflowTaskInvoker
+            .invokeWorkflowTask(connectable.workflowModuleId(), connectable.bpmnProcessId(), delivery);
+      } catch (final RuntimeException e) {
+        CibSevenDeliveringJob.handBackTheFailure(e);
+        throw e;
+      }
+      DebugTrail.step(BpmsStep.HANDED_BACK_TO_BPMS, "the cancelation goes on");
+    }
 
   }
 

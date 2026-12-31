@@ -978,16 +978,11 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
     // compensation is the same second token, drawn in another way. It needs its shape. A
     // throw event which compensates two finished activities starts both handlers. The
     // developer has to read WHICH event starts WHICH handlers
-    final var compensation = CibSevenConcurrentTokens.compensationOf(model, scopedBpmnProcessId);
     workflowTaskWiring
         .reportCompensation(
             workflowModuleId,
             bpmnProcessId,
-            compensation);
-
-    // and all those handlers run in ONE transaction. This is the one promise of decision 5
-    // which this engine does not keep
-    warnAboutCompensationSharingOneTransaction(workflowModuleId, bpmnProcessId, compensation);
+            CibSevenConcurrentTokens.compensationOf(model, scopedBpmnProcessId));
 
     // What the expressions of this model read. Two checks ask the core about it. The
     // paths are collected once, because both questions are about the same paths
@@ -1033,7 +1028,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
 
     wireBpmsInitiatedStarts(workflowModuleId, bpmnProcessId, scopedBpmnProcessId, model);
 
-    log.info(
+    log.debug(
         "CibSeven[{}]: wired {} task(s) of BPMN process '{}' (file '{}', workflow module '{}')",
         adapterId,
         connectables.size(),
@@ -2424,53 +2419,44 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
   }
 
   /**
-   * Says that the compensation handlers of a throw event share one transaction with that
-   * event. This is not what this adapter promises for a service-like task.
+   * Names each pair of processes which use one element id for a multi-instance element while the
+   * first one calls the second one. A method cannot ask for the iteration of the caller there.
    * <p>
-   * The parse listener writes <code>asyncBefore</code> on every service-like task, the
-   * handlers included. But the engine ignores it there. It starts a compensation handler
-   * outside the normal flow, where no job is created. {@code CibSevenCompensationTokensTest}
-   * measured this on 2026-10-01 against the pinned engine 7.24.0. Both handlers of one throw
-   * event ran in the same command context, and one commit covered both of them. The two
-   * activities they compensated had a transaction each. A handler which fails rolls the
-   * whole compensation back. So the handlers which had already returned run again.
-   * <p>
-   * This is a hint, not a refusal. It is what the engine does with a correct model, not a
-   * mistake somebody made, and no flag changes it. What somebody can change is the handler.
-   * That is why the message asks for a handler which may run twice. Decision 5 in the
-   * Camunda 7 adapter's DECISIONS.md names the promise, and the exception beside it.
+   * It is a warning, not a refusal. Such a model runs, and most methods want the iteration they
+   * get. But a method which means the other one gets a wrong index, and nothing else would say
+   * so.
    *
    * @param workflowModuleId The workflow module ID
-   * @param bpmnProcessId The PLAIN BPMN process ID
-   * @param compensation The throw events of this model with the handlers they start
+   * @param context Holds the models of the workflow module, as they are deployed
    */
-  private void warnAboutCompensationSharingOneTransaction(
+  private void warnAboutHiddenIterations(
       final String workflowModuleId,
-      final String bpmnProcessId,
-      final List<io.vanillabp.integration.adapter.spi.workflowtask.CompensationSpec> compensation) {
+      final CibSevenProcessingContext context) {
 
-    compensation
-        .stream()
-        .filter(thrown -> !thrown.handlerIds().isEmpty())
-        .forEach(thrown -> log
-            .warn(
-                """
-                    CibSeven[{}]: the compensation throw event '{}' of BPMN process '{}' (workflow \
-                    module '{}') starts {} compensation handler(s) ('{}'), and this engine runs all \
-                    of them in the transaction of the throw event. A service-like task otherwise \
-                    gets a job and therefore a transaction of its own here, and this adapter writes \
-                    the flags for it, but the engine starts a compensation handler outside the normal \
-                    flow, where it makes no job of it. So those handlers and their side effects share \
-                    one transaction, and a handler which fails rolls back what the handlers before it \
-                    wrote and sends them back to work on the next attempt. Write a compensation handler so that running it twice does no harm, and \
-                    keep work this engine cannot roll back, a call to another system above all, out \
-                    of it.""",
-                adapterId,
-                thrown.throwEventId(),
-                bpmnProcessId,
-                workflowModuleId,
-                thrown.handlerIds().size(),
-                String.join("', '", thrown.handlerIds())));
+    CibSevenHiddenIterations
+        .of(context.getResourcesByFilename().values())
+        .forEach(hidden -> {
+          final var callingProcessId = plainIdentifier(workflowModuleId, hidden.callingProcessId());
+          final var calledProcessId = plainIdentifier(workflowModuleId, hidden.calledProcessId());
+          log.warn(
+              """
+                  CibSeven[{}]: the BPMN processes '{}' and '{}' (workflow module '{}') both have a \
+                  multi-instance element with the id '{}', and '{}' calls '{}', directly or through \
+                  another process. A @WorkflowTask method asks for an iteration by this id \
+                  (@MultiInstanceElement, @MultiInstanceIndex, @MultiInstanceTotal). In a task inside of \
+                  that element of '{}' it gets the iteration of '{}'. The one of '{}' cannot be reached \
+                  there. If a method needs it, give the element in one of the two processes another id.""",
+              adapterId,
+              callingProcessId,
+              calledProcessId,
+              workflowModuleId,
+              String.join("', '", hidden.elementIds()),
+              callingProcessId,
+              calledProcessId,
+              calledProcessId,
+              calledProcessId,
+              callingProcessId);
+        });
 
   }
 
@@ -2869,7 +2855,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
         .toList();
     if (!startsOfTheEngine.isEmpty()) {
       log
-          .info(
+          .debug(
               "CibSeven[{}]: BPMN process '{}' (workflow module '{}') is started by the BPMS itself: {}",
               adapterId,
               bpmnProcessId,
@@ -2924,7 +2910,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
           .orElse(null);
       if ((scopedMessageName == null) || scopedMessageName.contains("${") || scopedMessageName.contains("#{")) {
         log
-            .info(
+            .debug(
                 "CibSeven[{}]: message start event '{}' of BPMN process '{}' (workflow module '{}') has no "
                     + "message name this adapter can read, so the messages which start this process are not "
                     + "reported",
@@ -3113,6 +3099,8 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
               .toList());
     }
     refuseModelsNamingABeanOutOfReach(workflowModuleId, bpmsProcessingContext);
+    // the caller and the process it calls are often two files, so every file has to be there
+    warnAboutHiddenIterations(workflowModuleId, bpmsProcessingContext);
     var deploymentBuilder = repositoryService
         .createDeployment()
         .name(workflowModuleId)
@@ -3218,7 +3206,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
         deployment.getId());
     if ((deployedDecisions != null) && !deployedDecisions.isEmpty()) {
       // the ids the ENGINE knows. A business rule task has to name these
-      log.info(
+      log.debug(
           "CibSeven[{}]: the decisions of workflow module '{}' are known to the engine as {}",
           adapterId,
           workflowModuleId,
@@ -3303,7 +3291,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
     // asynchronous continuations (async-before/after, timers) run on the engine's job
     // executor. It is only started at this point. The platform builds the engine with the
     // executor inactive
-    log.info(
+    log.debug(
         "CibSeven[{}]: starting workflow processing of module '{}'",
         adapterId,
         workflowModuleId);
@@ -3397,7 +3385,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
                 definitionId,
                 distinctConnectables));
     distinctConnectables.values().forEach(taskRegistry::register);
-    log.info(
+    log.debug(
         "CibSeven[{}]: wired {} task(s) of the {} version(s) the engine holds under the declared BPMN "
             + "process '{}' (workflow module '{}'), so the workflows still running on them keep being "
             + "served",
@@ -3510,7 +3498,7 @@ public class CibSevenDeploymentService implements AdapterDeploymentService<BpmnM
 
     // graceful shutdown (reverse start order). The executor stops once the LAST started
     // module stops (see CibSevenWorkflowProcessingLifecycle)
-    log.info(
+    log.debug(
         "CibSeven[{}]: stopping workflow processing of module '{}'",
         adapterId,
         workflowModuleId);

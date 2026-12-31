@@ -80,7 +80,7 @@ public class CibSevenJobExecutorLifecycle implements CibSevenWorkflowProcessingL
 
     startedWorkflowModules.remove(workflowModuleId);
     if (startedWorkflowModules.isEmpty() && jobExecutor.isActive()) {
-      log.info("CibSeven[{}]: stopping the job executor (last workflow module stopped)", adapterId);
+      log.debug("CibSeven[{}]: stopping the job executor (last workflow module stopped)", adapterId);
       jobExecutor.shutdown();
     }
 
