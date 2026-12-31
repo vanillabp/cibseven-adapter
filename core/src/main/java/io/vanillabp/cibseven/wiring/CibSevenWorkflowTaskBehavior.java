@@ -493,6 +493,16 @@ public class CibSevenWorkflowTaskBehavior extends AbstractBpmnActivityBehavior {
     }
 
     @Override
+    public String getRepetitionId() {
+
+      // on every datasource, because it switches nothing on. The job keeps its id over a
+      // rollback, and the next round of a loop has a job of its own. One job may cancel
+      // several tasks. The core tells those apart by their elements and iterations
+      return CibSevenDeliveringJob.idOnThisThread();
+
+    }
+
+    @Override
     public String getActivationId() {
 
       // the activity instance is what the engine calls the running element instance.
